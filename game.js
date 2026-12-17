@@ -166,7 +166,7 @@ function stapKies(){
       const n = $('#nm').value.trim(); if(!n){ $('#nm').focus(); toast('Bedenk eerst een naam!'); return; }
       S.naam = n.slice(0,16); S.t = {}; S.dagIdx = dagIndex(); if(!TEST && faseNu()==='avond') naarAvond(true); save(); render();
       dlg(`<h2>Welkom, ${esc(S.naam)}!</h2><p>${esc(S.naam)} weegt nu ${S.gewicht.toFixed(1)} gram. Dat is net zo zwaar als een paar paperclips.</p>
-        ${expert('Dit spel loopt op de echte klok. Overdag (7:00 tot 17:00) slaapt een wimpergekko. Vanaf 17:00 wordt '+esc(S.naam)+' wakker: tijd om te sproeien en te voeren. Kom elke dag even kijken, want als je niet komt, zorgt niemand voor '+(hij()==='zij'?'haar':'hem')+'!')}
+        ${expert('Overdag slaapt een wimpergekko. \'s Avonds wordt '+esc(S.naam)+' wakker: tijd om te sproeien en te voeren. Je mag zelf de dagen doorklikken met de knop onderaan. Maar let op: de echte klok loopt ook door. Kom je een paar dagen niet kijken, dan zorgt niemand voor '+(hij()==='zij'?'haar':'hem')+'!')}
         ${leer('nacht')}<div class="row"><button class="btn" onclick="sluit()">Oké!</button></div>`);
     };
   }});
@@ -262,13 +262,9 @@ function render(){
   $('#cNaam').textContent = S.naam ? `🦎 ${S.naam}` : 'Nieuw terrarium';
   $('#cDag').textContent = `Dag ${S.dag} · ${S.fase==='dag'?'☀️ overdag':'🌙 avond'}`;
   renderMeters(); renderActs();
-  if(TEST){
-    $('#bVolgende').textContent = S.fase==='dag' ? '🌙  Het wordt avond (test)' : `😴  Slapen gaan → dag ${S.dag+1} (test)`;
-    $('#bVolgende').disabled = !S.naam;
-  } else {
-    $('#bVolgende').textContent = S.fase==='dag' ? `☀️  Overdag. Om ${AVOND}:00 wordt het avond.` : `🌙  Avond. Morgen om ${OCHTEND}:00 begint dag ${S.dag+1}.`;
-    $('#bVolgende').disabled = true;
-  }
+  $('#bVolgende').textContent = S.fase==='dag' ? '🌙  Het wordt avond' : `😴  Slapen gaan → dag ${S.dag+1}`;
+  $('#bVolgende').disabled = !S.naam;
+  $('#klok').textContent = `⏰ De echte klok loopt ook door. Kom elke dag even kijken, anders mist ${S.naam||'je gekko'} zijn verzorging!`;
 }
 function bepaalUitsnede(){
   const box = document.querySelector('.scenebox'); if(!box) return;
@@ -561,28 +557,31 @@ function naarAvond(stil){
   save(); render();
   if(!S.weetjes.temp && heeft('meter')) dlg(`<h2>Het is avond 🌙</h2><p>${esc(S.naam)} wordt wakker. Kijk eens op de meter: het is ${S.tempNacht} °C.</p>${leer('temp')}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
 }
-function volgende(){ // alleen in testmodus
+function volgende(){ // zelf doorklikken kan altijd; de echte klok loopt daarnaast door
   if(S.fase==='dag') return naarAvond(false);
-  const v = nacht(); S.dagIdx = (S.dagIdx||dagIndex()) + 1; save(); render(); ochtendMelding(false, v);
+  const v = nacht(); S.geklikt = true; save(); render(); ochtendMelding(false, v);
 }
 function tick(){
   if(!S || !S.naam || TEST) return;
   if(S.dagIdx == null){ S.dagIdx = dagIndex(); S.fase = faseNu(); S.t = S.t || {}; }
   const nu = dagIndex();
-  let dagen = 0, alles = [];
-  while(S.dagIdx < nu && dagen < 60){
-    if(S.fase==='dag') naarAvond(true);
-    alles.push(...nacht()); S.dagIdx++; dagen++;
+  let nachten = 0, alles = [], gemist = 0;
+  if(S.dagIdx < nu){
+    gemist = nu - S.dagIdx;
+    // De dag waarop je speelde wordt netjes afgesloten, behalve als je net zelf naar een nieuwe dag klikte.
+    const afsluiten = (S.geklikt && !Object.keys(S.t).length) ? 0 : 1;
+    nachten = Math.min(60, afsluiten + gemist - 1);
+    for(let i=0; i<nachten; i++){ if(S.fase==='dag') naarAvond(true); alles.push(...nacht()); }
+    S.dagIdx = nu; S.geklikt = false;
   }
-  if(dagen > 0 && S.dagIdx < nu) S.dagIdx = nu;
   const f = faseNu();
-  if(dagen > 0){
-    if(f==='avond') naarAvond(true);
+  if(nachten > 0 || alles.length){
+    if(f==='avond' && S.fase==='dag') naarAvond(true);
     save(); render();
-    if($('#dlg').hidden || dagen > 1) ochtendMelding(false, [...new Set(alles)], dagen);
+    if($('#dlg').hidden || gemist > 1) ochtendMelding(false, [...new Set(alles)], gemist);
     return;
   }
-  if(f==='avond' && S.fase==='dag'){ naarAvond(false); return; }
+  if(f==='avond' && S.fase==='dag' && !S.geklikt){ naarAvond(false); return; }
   render();
 }
 setInterval(tick, 30000);
@@ -700,7 +699,7 @@ function nacht(){
 function ochtendMelding(hervat, verslag=[], dagen=1){
   if(hervat){ if(S.naam) toast(`Welkom terug bij ${S.naam}!`); return; }
   let h = `<h2>${S.fase==='dag'?'Goedemorgen!':'Hallo!'} Dag ${S.dag} ${S.fase==='dag'?'☀️':'🌙'}</h2>`;
-  if(dagen > 1) h += expert(`Je bent <b>${dagen} dagen</b> niet bij ${esc(S.naam)} geweest. In die tijd heeft niemand gesproeid, gevoerd of schoongemaakt. Kijk goed hoe het met ${hij()==='zij'?'haar':'hem'} gaat!`, 'bad');
+  if(dagen > 1) h += expert(`Je bent <b>${dagen-1} ${dagen-1===1?'dag':'dagen'}</b> niet bij ${esc(S.naam)} geweest. In die tijd heeft niemand gesproeid, gevoerd of schoongemaakt. Kijk goed hoe het met ${hij()==='zij'?'haar':'hem'} gaat!`, 'bad');
   if(dagen > 1){
     const w = [];
     if(S.verzadigd < 50) w.push(`${esc(S.naam)} heeft honger.`);

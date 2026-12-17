@@ -55,14 +55,35 @@ function initStart(){
   const s = load();
   $('#bVerder').hidden = !s;
   $('#bVerder').onclick = () => { S = load(); show('sSpel'); const d = S.dagIdx; tick(); render(); if(d === S.dagIdx) ochtendMelding(true); };
-  $('#bNieuw').onclick = () => {
-    const begin = () => { S = nieuweStaat(); stapTerrarium(); };
-    if(!load()) return begin();
-    const oud = load();
-    dlg(`<h2>Opnieuw beginnen?</h2><p>Dan is ${esc(oud.naam||'je gekko')} weg. Dat kun je niet terugdraaien.</p>
-      <div class="row"><button class="btn ghost" id="bNee">Nee, terug</button><button class="btn alt" id="bJa">Ja, nieuwe gekko</button></div>`,
-      {onclick: e => { if(e.target.id==='bNee'){ $('#dlg').hidden = true; } if(e.target.id==='bJa') begin(); }});
-  };
+  const heeftGekko = !!(s && s.naam);
+  $('#bNieuw').hidden = heeftGekko;
+  $('#bOuders').hidden = !heeftGekko;
+  $('#bNieuw').onclick = () => { S = nieuweStaat(); stapTerrarium(); };
+  $('#bOuders').onclick = () => ouderslot(s);
+}
+// Een gekko geef je niet zomaar weg: opnieuw beginnen kan alleen met de oudercode.
+const OUDERCODE = '7351';
+function ouderslot(oud){
+  let code = '';
+  const teken = () => { $('#oc').textContent = '●'.repeat(code.length) + '○'.repeat(4-code.length); };
+  dlg(`<h2>Alleen voor ouders 🔒</h2>
+    <p>Een echte wimpergekko blijft 15 tot 20 jaar bij je. Je ruilt hem niet zomaar in voor een nieuwe. Wil je toch opnieuw beginnen? Dan heb je de oudercode nodig. ${esc(oud.naam)} gaat dan naar een opvang voor reptielen.</p>
+    <div id="oc" style="font-size:40px;letter-spacing:12px;text-align:center;margin:10px 0">○○○○</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:0 auto">
+      ${[1,2,3,4,5,6,7,8,9,'⌫',0,'✓'].map(k=>`<button class="btn ghost" data-k="${k}" style="min-height:58px;font-size:26px">${k}</button>`).join('')}
+    </div><div id="ocUit"></div>
+    <div class="row"><button class="btn" id="ocTerug">Terug naar ${esc(oud.naam)}</button></div>`,
+    {onclick: e => {
+      if(e.target.id==='ocTerug'){ $('#dlg').hidden = true; return; }
+      const k = e.target.dataset.k; if(k===undefined) return;
+      if(k==='⌫'){ code = code.slice(0,-1); teken(); return; }
+      if(k==='✓'){
+        if(code===OUDERCODE){ try{ localStorage.removeItem(KEY); }catch(_){} S = nieuweStaat(); stapTerrarium(); }
+        else { code=''; teken(); $('#ocUit').innerHTML = expert('Die code klopt niet.','bad'); }
+        return;
+      }
+      if(code.length<4){ code += k; teken(); }
+    }});
 }
 document.querySelectorAll('[data-fs]').forEach(b => b.onclick = fullscreen);
 function fullscreen(){

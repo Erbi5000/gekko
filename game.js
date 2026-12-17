@@ -1,0 +1,739 @@
+'use strict';
+// ---------- hulpjes ----------
+const $ = s => document.querySelector(s);
+const KEY = 'wimpergekko.v1';
+const rnd = (a,b) => a + Math.random()*(b-a);
+const kans = p => Math.random() < p;
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+let CX0 = 300, CW = 744;
+const pctX = x => ((x-CX0)/CW*100)+'%';
+const pctY = y => (y/756*100)+'%';
+const pctW = w => (w/CW*100)+'%';
+let S = null;
+
+function nieuweStaat(){
+  return {
+    v:1, dag:1, fase:'dag', naam:'', morph:'flame', sex: kans(.5)?'man':'vrouw', sexBekend:false,
+    gewicht:2.0, log:[{dag:1,g:2.0}],
+    terrarium:'groot', bodem:'kokos', items:{},
+    verzadigd:80, vocht:100, kalk:80, stress:10, schoon:100,
+    luchtvocht:55, tempDag:23, tempNacht:20,
+    bakje:null, waterDag:0, poep:[], eitjes:0, eiTimer:0,
+    vervelOver:6, vervelBezig:false, staart:true,
+    ziek:{}, droogNachten:0, honger:0, floppy:0, vies:0, koud:0,
+    t:{}, w:{insecten:0, start:1}, grootSchoon:1,
+    weetjes:{}, stats:{sproei:0, voer:0, insect:0, weeg:0, schoon:0, vet:0, ziektes:[]},
+    prijzen:{}, event:null
+  };
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===1) return s; }catch(e){} return null; }
+
+function dlg(html, opts={}){
+  const box = $('#dlgbox'); box.innerHTML = html; $('#dlg').hidden = false; box.scrollTop = 0;
+  if(opts.onclick) box.onclick = opts.onclick; else box.onclick = null;
+}
+function sluit(){ $('#dlg').hidden = true; $('#dlgbox').onclick = null; render(); }
+let toastT;
+function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>el.hidden=true, 2600); }
+function expert(t, soort=''){ return `<div class="expert ${soort}"><div class="av">🦎</div><div>${t}</div></div>`; }
+function leer(id){
+  if(!S.weetjes[id]){ S.weetjes[id]=S.dag; save(); return `<div class="expert good"><div class="av">📖</div><div><b>Nieuw weetje: ${WEETJES[id][0]}</b><br>${WEETJES[id][1]}</div></div>`; }
+  return '';
+}
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
+const hij = () => S.sexBekend ? (S.sex==='man'?'hij':'zij') : 'hij';
+const zijn = () => S.sexBekend ? (S.sex==='man'?'zijn':'haar') : 'zijn';
+const isBaby = () => S.gewicht < 8;
+const isVolw = () => S.gewicht >= 35;
+const heeft = id => !!S.items[id];
+
+// ---------- start ----------
+function initStart(){
+  const s = load();
+  $('#bVerder').hidden = !s;
+  $('#bVerder').onclick = () => { S = load(); show('sSpel'); render(); ochtendMelding(true); };
+  $('#bNieuw').onclick = () => {
+    if(load() && !confirm('Weet je het zeker? Je huidige gekko is dan weg.')) return;
+    S = nieuweStaat(); stapTerrarium();
+  };
+}
+document.querySelectorAll('[data-fs]').forEach(b => b.onclick = fullscreen);
+function fullscreen(){
+  const d = document, el = d.documentElement;
+  if(d.fullscreenElement || d.webkitFullscreenElement){ (d.exitFullscreen||d.webkitExitFullscreen).call(d); return; }
+  const f = el.requestFullscreen || el.webkitRequestFullscreen;
+  if(f) f.call(el).catch(()=>{}); else toast('Op de iPhone: deel-knop → "Zet op beginscherm" voor volledig scherm.');
+}
+
+// ---------- opzetten ----------
+function stapTerrarium(){
+  let h = `<h2>Stap 1: Welk terrarium?</h2><p>Je gekko woont hier misschien wel 15 jaar. Kies goed!</p><div class="choices">`;
+  for(const [k,t] of Object.entries(TERRARIA)) h += `<button class="choice" data-k="${k}"><div class="em">${t.em}</div><div><b>${t.naam}</b></div></button>`;
+  h += `</div><div id="uitleg"></div>`;
+  dlg(h, {onclick: e => {
+    const b = e.target.closest('.choice'); if(!b) return;
+    const k = b.dataset.k, t = TERRARIA[k]; S.terrarium = k;
+    document.querySelectorAll('.choice').forEach(c=>c.classList.toggle('sel', c===b));
+    $('#uitleg').innerHTML = expert(t.uitleg, t.goed?'good':'bad') + (k==='groot'?leer('terrarium'):'') +
+      `<div class="row">${t.goed?'':'<button class="btn ghost" id="bAnders">Toch iets anders kiezen</button>'}<button class="btn" id="bDoor">${t.goed?'Verder':'Ik kies deze toch'}</button></div>`;
+    $('#bDoor').onclick = stapBodem; if($('#bAnders')) $('#bAnders').onclick = stapTerrarium;
+  }});
+}
+function stapBodem(){
+  let h = `<h2>Stap 2: Wat leg je op de bodem?</h2><div class="choices">`;
+  for(const [k,b] of Object.entries(BODEMS)) h += `<button class="choice" data-k="${k}"><div class="em" style="font-size:30px">${k==='kokos'?'🟫':k==='zand'?'🟨':'⬜'}</div><div><b>${b.naam}</b></div></button>`;
+  h += `</div><div id="uitleg"></div>`;
+  dlg(h, {onclick: e => {
+    const b = e.target.closest('.choice'); if(!b) return;
+    const k = b.dataset.k, t = BODEMS[k]; S.bodem = k;
+    document.querySelectorAll('.choice').forEach(c=>c.classList.toggle('sel', c===b));
+    $('#uitleg').innerHTML = expert(t.uitleg, t.goed?'good':'bad') + (k==='zand'?leer('bodem'):'') +
+      `<div class="row">${t.goed?'':'<button class="btn ghost" id="bAnders">Toch iets anders kiezen</button>'}<button class="btn" id="bDoor">${t.goed?'Verder':'Ik kies dit toch'}</button></div>`;
+    $('#bDoor').onclick = () => { show('sSpel'); render(); stapInrichten(true); };
+    if($('#bAnders')) $('#bAnders').onclick = stapBodem;
+  }});
+}
+function stapInrichten(eerste){
+  let h = `<h2>${eerste?'Stap 3: ':''}Terrarium inrichten</h2><p class="small">Tik op iets om het erin te zetten of eruit te halen.</p><div class="grid3">`;
+  for(const id of ITEM_VOLGORDE){ const it = ITEMS[id];
+    h += `<button class="item ${heeft(id)?'on':''}" data-id="${id}"><img src="${it.img}" alt=""><span>${it.naam}</span><span class="v">${heeft(id)?'✓ erin':''}</span></button>`; }
+  h += `</div><div id="uitleg">${expert('Wat heeft een wimpergekko nodig? Denk aan klimmen, verstoppen, eten, drinken en meten.')}</div>`;
+  if(!eerste){
+    h += `<p class="small" style="margin-top:10px">Terrarium: <b>${TERRARIA[S.terrarium].naam}</b> · Bodem: <b>${BODEMS[S.bodem].naam}</b></p>
+      <div class="row"><button class="btn ghost" id="bTer">Ander terrarium</button><button class="btn ghost" id="bBod">Andere bodem</button></div>`;
+  }
+  h += `<div class="row"><button class="btn" id="bKlaar">${eerste?'Klaar! Nu een gekko kiezen':'Klaar'}</button></div>`;
+  dlg(h, {onclick: e => {
+    const b = e.target.closest('.item');
+    if(b){ const id=b.dataset.id; S.items[id] = !S.items[id]; if(!S.items[id]) delete S.items[id];
+      b.classList.toggle('on', heeft(id)); b.querySelector('.v').textContent = heeft(id)?'✓ erin':'';
+      let ex = heeft(id) ? expert(ITEMS[id].uitleg,'good') : expert(ITEMS[id].naam+' is eruit.');
+      if(heeft(id) && id==='uvb') ex += leer('uvb');
+      $('#uitleg').innerHTML = ex; render(); save(); return; }
+    if(e.target.id==='bTer') return kiesOpnieuw('terrarium');
+    if(e.target.id==='bBod') return kiesOpnieuw('bodem');
+    if(e.target.id==='bKlaar') return klaarInrichten(eerste);
+  }});
+}
+function kiesOpnieuw(wat){
+  const lijst = wat==='terrarium'?TERRARIA:BODEMS;
+  let h = `<h2>${wat==='terrarium'?'Ander terrarium':'Andere bodem'}</h2><div class="choices">`;
+  for(const [k,t] of Object.entries(lijst)) h += `<button class="choice ${S[wat]===k?'sel':''}" data-k="${k}"><div><b>${t.naam}</b><span>${t.uitleg}</span></div></button>`;
+  h += `</div><div class="row"><button class="btn ghost" id="bTerug">Terug</button></div>`;
+  dlg(h, {onclick: e => {
+    const b = e.target.closest('.choice');
+    if(b){ S[wat] = b.dataset.k; if(wat==='bodem' && S.bodem!=='zand' && S.ziek.verstopt) S.ziek.verstopt.oorzaakWeg = true;
+      S.stress = clamp(S.stress+5,0,100); save(); toast('Veranderd! Verhuizen geeft wel wat stress.'); return stapInrichten(false); }
+    if(e.target.id==='bTerug') stapInrichten(false);
+  }});
+}
+function klaarInrichten(eerste){
+  const mist = [];
+  if(!heeft('kurktak') && !heeft('bamboe')) mist.push('iets om op te klimmen');
+  if(!heeft('kurkbuis') && !heeft('pothos') && !heeft('bladeren')) mist.push('een schuilplek');
+  if(!heeft('waterbak')) mist.push('een waterbakje');
+  if(!heeft('voerrichel')) mist.push('een voerplek');
+  if(!heeft('meter')) mist.push('een meter voor temperatuur en vocht');
+  if(mist.length && !S._mistGezegd){
+    S._mistGezegd = true;
+    $('#uitleg').innerHTML = expert('Hmm, ik mis nog: <b>'+mist.join(', ')+'</b>. Je mag ook zo verder, maar je gekko merkt het wel.','bad');
+    return;
+  }
+  S._mistGezegd = false; save();
+  if(eerste) stapKies(); else sluit();
+}
+function stapKies(){
+  let h = `<h2>Stap 4: Kies je baby-gekko</h2><p>Wimpergekko's wonen alleen. Je kiest er dus één. Of het een jongen of een meisje is, kun je bij een baby nog niet zien. Dat wordt een verrassing!</p><div class="big3">`;
+  for(const [k,m] of Object.entries(MORPHS)) h += `<button class="choice" data-k="${k}"><img src="art/b_${k}.webp" alt=""><b>${m.naam}</b><span>${m.tekst}</span></button>`;
+  h += `</div><div id="uitleg"></div>`;
+  dlg(h, {onclick: e => {
+    const b = e.target.closest('.choice'); if(!b) return;
+    S.morph = b.dataset.k;
+    document.querySelectorAll('.choice').forEach(c=>c.classList.toggle('sel', c===b));
+    $('#uitleg').innerHTML = expert('Baby\'s hebben nog vale kleuren. Als ze groeien, worden de kleuren feller.') + leer('solitair') +
+      `<p style="margin-top:12px"><b>Hoe heet je gekko?</b></p><input class="namein" id="nm" maxlength="16" placeholder="Bedenk een naam" autocomplete="off">
+       <div class="row"><button class="btn" id="bStart">Welkom thuis!</button></div>`;
+    $('#bStart').onclick = () => {
+      const n = $('#nm').value.trim(); if(!n){ $('#nm').focus(); toast('Bedenk eerst een naam!'); return; }
+      S.naam = n.slice(0,16); S.t = {}; save(); render();
+      dlg(`<h2>Welkom, ${esc(S.naam)}!</h2><p>${esc(S.naam)} weegt nu ${S.gewicht.toFixed(1)} gram. Dat is net zo zwaar als een paar paperclips.</p>
+        ${expert('Het is nu overdag. Een wimpergekko slaapt overdag. Als jij op <b>Het wordt avond</b> drukt, wordt '+esc(S.naam)+' wakker. Dan is het tijd om te sproeien en te voeren.')}
+        ${leer('nacht')}<div class="row"><button class="btn" onclick="sluit()">Oké!</button></div>`);
+    };
+  }});
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// ---------- tekenen ----------
+function gekkoSprite(pose){
+  const m = S.morph;
+  if(isBaby()) return `art/b_${m}.webp`;
+  if(m==='flame'){
+    if(S.ziek.vervel || S.vervelBezig) return 'art/z_vervel.webp';
+    if(!S.staart) return 'art/z_staartloos.webp';
+    if(S.ziek.droog || S.ziek.mager) return 'art/z_droog.webp';
+  }
+  return `art/g_${m}_${pose}.webp`;
+}
+function gekkoFilter(){
+  const f = [];
+  if(S.morph!=='flame' || isBaby()){
+    if(S.ziek.vervel || S.vervelBezig) f.push('grayscale(.55) brightness(1.12)');
+    if(S.ziek.droog || S.ziek.mager) f.push('saturate(.6) brightness(.92)');
+  }
+  if(isBaby()) f.push('saturate(.8)');
+  return f.join(' ');
+}
+function gekkoBreedte(){ return 215*Math.cbrt(S.gewicht/45) * (isBaby()?1.05:1); }
+
+function plek(){
+  if(S.fase==='dag'){
+    if(heeft('kurkbuis')) return {verstopt:true, x:732, y:600};
+    if(heeft('pothos')) return {pose:'rust', x:520, y:628, flip:false, rot:0};
+    if(heeft('bladeren')) return {pose:'rust', x:630, y:636, flip:false, rot:0};
+    return {pose:'rust', x:700, y:630, flip:false, rot:0};
+  }
+  const eten = ((S.bakje && !S.bakje.schimmel) || S.t.insect) && S.t.eetMoment;
+  if(eten){
+    if(heeft('voerrichel')) return {pose:'lik', x:566 + gekkoBreedte()*.47, y:206 - gekkoBreedte()*.08, flip:false, rot:0};
+    return {pose:'lik', x:700, y:628, flip:false, rot:0};
+  }
+  const keus = (S.dag + (S.t.sproei?1:0)) % 3;
+  if(heeft('kurktak') && (keus!==1 || !heeft('bamboe'))) return {pose:'loop', x:598, y:452 - gekkoBreedte()*.12, flip:true, rot:-33};
+  if(heeft('bamboe')) return {pose:'loop', x:772, y:272 - gekkoBreedte()*.12, flip:true, rot:-39};
+  if(heeft('liaan')) return {pose:'loop', x:840, y:300, flip:false, rot:-70};
+  return {pose:'loop', x:720, y:628, flip:false, rot:0};
+}
+
+function render(){
+  if(!S) return;
+  const sc = $('#scene');
+  bepaalUitsnede();
+  const nacht = S.fase==='avond';
+  const donker = nacht ? 'filter:brightness(.42) saturate(.7) hue-rotate(8deg);' : '';
+  let h = `<img class="bgimg" src="art/bg_kamer.webp" style="width:${1344/CW*100}%;left:${-CX0/CW*100}%;${donker}" alt="">`;
+  const b = BODEMS[S.bodem];
+  if(b.kleur) h += `<div class="soil" style="left:${pctX(438)};top:${pctY(552)};width:${pctW(472)};height:${pctY(100)};${donker}background:${b.kleur}${S.bodem==='zand'?';background-image:radial-gradient(#c9ab70 1px,transparent 1.5px);background-size:6px 6px':''}"></div>`;
+  const it = id => { const i=ITEMS[id]; return `<img src="${i.img}" style="left:${pctX(i.x)};top:${pctY(i.y)};width:${pctW(i.w)};${donker}" alt="">`; };
+  for(const id of ITEM_VOLGORDE) if(heeft(id) && ITEMS[id].laag==='achter') h += it(id);
+  // voer in het bakje
+  if(S.bakje){
+    const bx = heeft('voerrichel') ? 543 : 690, by = heeft('voerrichel') ? 216 : 640;
+    const kleur = S.bakje.schimmel ? '#8a9a6a' : S.bakje.soort==='insect' ? '#b88a4a' : '#e59a3a';
+    h += `<div style="position:absolute;left:${pctX(bx-14)};top:${pctY(by-5)};width:${pctW(28)};height:${pctY(10)};border-radius:50%;${donker}background:${kleur};box-shadow:inset 0 2px 3px rgba(0,0,0,.25)"></div>`;
+  }
+  // gekko
+  if(S.naam){
+    const p = plek();
+    if(p.verstopt) h += `<div class="zzz" style="left:${pctX(p.x)};top:${pctY(p.y-40)}">z z z</div>`;
+    else {
+      const w = gekkoBreedte();
+      const tr = `translate(-50%,-50%) ${p.flip?'scaleX(-1)':''} rotate(${p.flip?-p.rot:p.rot}deg)`;
+      const clip = (!S.staart && !(S.morph==='flame' && !isBaby())) ? `clip-path:inset(0 ${p.flip?'0 0 46%':'46% 0 0'});` : '';
+      const tril = S.ziek.rachitis ? ' trilt' : '';
+      const licht = nacht ? ' brightness(.78) saturate(.85)' : '';
+      h += `<img class="gek${tril}" src="${gekkoSprite(p.pose)}" style="left:${pctX(p.x)};top:${pctY(p.y)};width:${pctW(w)};transform:${tr};filter:${gekkoFilter()}${licht} drop-shadow(0 3px 3px rgba(0,0,0,.35));${clip}" alt="">`;
+    }
+  }
+  const itd = id => { const i=ITEMS[id]; return `<img src="${i.img}" style="left:${pctX(i.x)};top:${pctY(i.y)};width:${pctW(i.w)};${donker}" alt="">`; };
+  for(const id of ITEM_VOLGORDE) if(heeft(id) && ITEMS[id].laag==='voor') h += itd(id);
+  S.poep.forEach(pp => h += `<div class="poep" style="left:${pctX(pp[0])};top:${pctY(pp[1])};${donker}"></div>`);
+  for(let i=0;i<S.eitjes;i++) h += `<div class="ei" style="left:${pctX(588+i*16)};top:${pctY(596)};${donker}"></div>`;
+  h += `<img src="art/fr_bar.webp" style="left:${pctX(416)};top:${pctY(474)};width:${pctW(512)};${donker}" alt="">`;
+  h += `<img src="art/fr_onder.webp" style="left:${pctX(412)};top:${pctY(644)};width:${pctW(520)};${donker}" alt="">`;
+  h += `<div class="mist" id="mist"></div>`;
+  h += `<div class="hint">${hint()}</div>`;
+  sc.innerHTML = h;
+  fitScene();
+
+  $('#cNaam').textContent = S.naam ? `🦎 ${S.naam}` : 'Nieuw terrarium';
+  $('#cDag').textContent = `Dag ${S.dag} · ${S.fase==='dag'?'☀️ overdag':'🌙 avond'}`;
+  renderMeters(); renderActs();
+  $('#bVolgende').textContent = S.fase==='dag' ? '🌙  Het wordt avond' : `😴  Slapen gaan → dag ${S.dag+1}`;
+  $('#bVolgende').disabled = !S.naam;
+}
+function bepaalUitsnede(){
+  const box = document.querySelector('.scenebox'); if(!box) return;
+  const r = box.getBoundingClientRect(); if(!r.height || !r.width) return;
+  CW = Math.round(clamp(756*r.width/r.height, 580, 744)); CX0 = Math.round(672 - CW/2);
+}
+function fitScene(){
+  const box = document.querySelector('.scenebox'), sc = $('#scene'); if(!box) return;
+  const r = box.getBoundingClientRect(); if(!r.height) return;
+  const w = Math.floor(Math.min(r.width, r.height*CW/756));
+  sc.style.width = w+'px'; sc.style.height = Math.floor(w*756/CW)+'px';
+}
+let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(render, 120); });
+function temp(){ return S.fase==='dag' ? S.tempDag : S.tempNacht; }
+function renderMeters(){
+  let h = '';
+  if(heeft('meter')){
+    const t = temp(), v = Math.round(S.luchtvocht);
+    const tc = (t>28||t<16)?'bad':(t>26||t<18)?'warn':'';
+    const vc = v<40?'bad':v<50?'warn':'';
+    h += `<div class="meter ${tc}">🌡️ ${t} °C</div><div class="meter ${vc}">💧 ${v}%</div>`;
+  } else h += `<div class="meter warn">🌡️ ?? <small>geen meter</small></div>`;
+  const water = S.waterDag===S.dag;
+  h += `<div class="meter ${water?'':'warn'}">🥣 water ${water?'vers':'oud'}</div>`;
+  if(S.bakje) h += `<div class="meter ${S.bakje.schimmel?'bad':''}">🍽️ ${S.bakje.schimmel?'beschimmeld!':'voer klaar'}</div>`;
+  const laatste = S.log[S.log.length-1];
+  h += `<div class="meter">⚖️ ${laatste.g.toFixed(1)} g <small>dag ${laatste.dag}</small></div>`;
+  $('#meters').innerHTML = h;
+}
+const ACTS = [
+  ['sproei','Sproeien','art/s_spuit.webp'], ['voer','Voer maken','art/s_papje.webp'], ['insect','Insecten','art/s_meelwormen.webp'],
+  ['water','Water','art/i_waterbak.webp'], ['schoon','Schoon- maken','🧽'], ['weeg','Wegen','art/s_weegschaal.webp'],
+  ['kijk','Bekijken','🔍'], ['hand','Op je hand','✋'], ['inricht','Inrichten','art/i_kurktak.webp'], ['vet','Dieren- arts','🩺']
+];
+function renderActs(){
+  const done = {sproei:S.t.sproei, voer:S.t.gevoerd, insect:S.t.insect, water:S.waterDag===S.dag, schoon:S.t.schoon, weeg:S.t.weeg};
+  $('#acts').innerHTML = ACTS.map(([id,naam,ic]) => `<button class="act ${done[id]?'done':''}" data-a="${id}">${ic.startsWith('art')?`<img src="${ic}" alt="">`:`<span class="em">${ic}</span>`}<span>${naam.replace('- ','')}</span></button>`).join('');
+}
+function hint(){
+  const n = esc(S.naam||'je gekko');
+  if(!S.naam) return 'Richt eerst het terrarium in.';
+  const z = Object.keys(S.ziek);
+  if(z.length && !Object.values(S.ziek).every(x=>x.beh)) return `${n} ziet er niet goed uit. ${ZIEKTES[z[0]].teken}`;
+  if(S.vervelBezig) return `${n} is aan het vervellen. Zorg dat het vochtig genoeg is!`;
+  if(S.fase==='dag'){
+    if(S.poep.length) return 'Er ligt poep. Even opruimen?';
+    if(S.bakje && S.bakje.schimmel) return 'Het voer in het bakje is beschimmeld!';
+    if(S.waterDag!==S.dag && heeft('waterbak')) return 'Het water is van gisteren. Ververs het even.';
+    if(S.dag - (S.log[S.log.length-1].dag) >= 7) return `Al een week niet gewogen. Hoe zwaar is ${n} nu?`;
+    return heeft('kurkbuis') ? `${n} slaapt in de kurkbuis. Overdag kun je schoonmaken en water verversen.` : `${n} slaapt. Overdag kun je schoonmaken en water verversen.`;
+  }
+  if(!S.t.sproei) return `Het is avond. ${n} wordt wakker. Tijd om te sproeien!`;
+  if(!S.bakje && !S.t.gevoerd && voerDag()) return `${n} heeft honger. Maak voer klaar!`;
+  if(S.t.eetMoment) return `${n} likt aan het voer. Smakelijk!`;
+  return `${n} klimt rond en verkent het terrarium.`;
+}
+function voerDag(){ return isBaby() || S.gewicht < 20 || (S.dag - (S.laatsteVoer||0)) >= 2; }
+
+// ---------- acties ----------
+$('#acts').addEventListener('click', e => { const b = e.target.closest('.act'); if(b) actie(b.dataset.a); });
+$('#bVolgende').onclick = volgende;
+$('#bBoek').onclick = () => boek('weetjes');
+$('#bMenu').onclick = () => dlg(`<h2>Menu</h2><div class="row"><button class="btn ghost" onclick="sluit();show('sStart');initStart()">Naar het beginscherm</button><button class="btn" onclick="sluit()">Verder spelen</button></div>`);
+$('#dlg').addEventListener('click', e => { if(e.target.id==='dlg') sluit(); });
+
+function actie(a){
+  if(!S.naam && a!=='inricht') return;
+  ({sproei, voer:voerMaken, insect:insecten, water:waterVerversen, schoon:schoonmaken, weeg:wegen, kijk:bekijken, hand:opHand, inricht:()=>stapInrichten(false), vet:dierenarts})[a]();
+}
+function sproei(){
+  const m = $('#mist'); if(m){ m.classList.add('on'); setTimeout(()=>m.classList.remove('on'), 1200); }
+  S.stats.sproei++;
+  if(S.fase==='dag'){
+    S.t.sproeiDag = (S.t.sproeiDag||0)+1; S.luchtvocht = clamp(S.luchtvocht+15,0,95);
+    toast(`Overdag sproeien kan, maar ${S.naam} slaapt. 's Avonds drinkt ${hij()} de druppels.`);
+  } else {
+    S.t.sproei = (S.t.sproei||0)+1;
+    S.luchtvocht = clamp(S.luchtvocht + (S.t.sproei>2?8:22), 0, 97);
+    let extra = '';
+    if(S.t.sproei===1){ extra = leer('sproeien') || (heeft('meter')&&!S.weetjes.vocht ? leer('vocht') : ''); }
+    if(S.t.sproei>3) toast('Nu is het wel heel nat. Het moet ook weer kunnen opdrogen!');
+    else if(extra){ save(); render(); return dlg(`<h2>Pssst pssst 💦</h2><p>${esc(S.naam)} likt de druppels van de blaadjes.</p>${extra}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`); }
+    else toast(`Pssst! ${S.naam} likt de druppels van de blaadjes.`);
+  }
+  save(); render();
+}
+function voerMaken(){
+  if(S.bakje && !S.bakje.schimmel && S.bakje.dag===S.dag) return toast('Er staat al vers voer klaar.');
+  const doel = isBaby() ? 1 : 2;
+  let p = 0, w = 0;
+  const teken = () => {
+    const r = p ? w/p : 0;
+    let oordeel = '', f = '';
+    if(!p && !w) oordeel = 'Doe er poeder en water in. Op de pot staat: <b>1 schepje poeder op 2 schepjes water</b>.';
+    else if(!p) oordeel = 'Alleen water? Dan is het geen voer!', f='opacity(.3)';
+    else if(r < 2) oordeel = 'Te dik, als koekdeeg. Er moet meer water bij.', f='saturate(1.3) brightness(.8)';
+    else if(r > 2) oordeel = 'Te dun, als soep. Er moet meer poeder bij.', f='saturate(.6) brightness(1.15)';
+    else oordeel = p>doel*2 ? 'Goed gemengd, maar wel heel veel. Een '+(isBaby()?'baby':'gekko')+' eet maar een klein beetje.' : 'Perfect! Dik als ketchup.';
+    $('#mixUit').innerHTML = expert(oordeel, r===2&&p?'good':'');
+    $('#mixImg').style.filter = f; $('#cp').textContent = p; $('#cw').textContent = w;
+    $('#bOp').disabled = !p;
+  };
+  dlg(`<h2>Voer maken</h2><p class="small">${isBaby()?'Een baby eet elke dag.':'Een grotere gekko eet om de dag.'} Hoeveel schepjes heb je nodig?</p>
+    <div class="mix">
+      <div class="stack"><img src="art/s_poeder.webp" alt=""><b>Poeder</b><div class="cnt" id="cp">0</div><div class="pm"><button data-d="p-">−</button><button data-d="p+">+</button></div></div>
+      <div class="stack"><img id="mixImg" src="art/s_papje.webp" alt=""></div>
+      <div class="stack"><img src="art/s_spuit.webp" alt="" style="height:70px"><b>Water</b><div class="cnt" id="cw">0</div><div class="pm"><button data-d="w-">−</button><button data-d="w+">+</button></div></div>
+    </div><div id="mixUit"></div>
+    <div class="row"><button class="btn ghost" onclick="sluit()">Stoppen</button><button class="btn" id="bOp">In het voerbakje</button></div>`,
+    {onclick: e => {
+      const d = e.target.dataset.d;
+      if(d){ if(d==='p+')p=Math.min(p+1,6); if(d==='p-')p=Math.max(p-1,0); if(d==='w+')w=Math.min(w+1,12); if(d==='w-')w=Math.max(w-1,0); teken(); }
+      if(e.target.id==='bOp'){
+        const goed = w===2*p;
+        S.bakje = {soort:'papje', goed, dag:S.dag, schimmel:false, teveel:p>doel*2};
+        S.stats.voer++; S.t.gevoerd = true;
+        let extra = leer('poeder');
+        if(!heeft('voerrichel')) extra += expert('Je hebt geen voerrichel. Het bakje staat nu op de bodem. Wimpergekko\'s eten liever hoog.');
+        if(S.fase==='avond'){ S.t.eetMoment = true; }
+        save(); render();
+        dlg(`<h2>${goed?'Smakelijk!':'Hmm…'}</h2><p>${goed?'Het voer staat klaar.':'Het voer staat klaar, maar het is niet goed gemengd. Misschien eet '+hij()+' er minder van.'} ${S.fase==='dag'?esc(S.naam)+' eet pas als het donker is.':''}</p>${extra}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
+      }
+    }});
+  teken();
+}
+function insecten(){
+  let soort = null, kalk = false;
+  const teken = () => {
+    document.querySelectorAll('.choice[data-s]').forEach(c=>c.classList.toggle('sel', c.dataset.s===soort));
+    $('#kalkB').classList.toggle('sel', kalk);
+    $('#bGeef').disabled = !soort;
+  };
+  const deze = S.w.insecten;
+  dlg(`<h2>Insecten geven</h2><p class="small">Dit is een keuze. Compleet poedervoer is ook genoeg. Deze week al ${deze}x insecten gegeven.</p>
+    <div class="choices">
+      <button class="choice" data-s="meelwormen"><img src="art/s_meelwormen.webp" alt=""><div><b>Meelwormen</b><span>Makkelijk, maar vet. Met mate.</span></div></button>
+      <button class="choice" data-s="krekels"><img src="art/s_krekels.webp" alt=""><div><b>Krekels</b><span>Springen rond, de gekko moet jagen.</span></div></button>
+      <button class="choice" id="kalkB"><img src="art/s_kalk.webp" alt=""><div><b>Bestuiven met kalk</b><span>Tik om aan of uit te zetten.</span></div></button>
+    </div><div id="insUit"></div>
+    <div class="row"><button class="btn ghost" onclick="sluit()">Toch niet</button><button class="btn" id="bGeef">Geven</button></div>`,
+    {onclick: e => {
+      const c = e.target.closest('.choice');
+      if(c && c.dataset.s){ soort = c.dataset.s; teken(); return; }
+      if(c && c.id==='kalkB'){ kalk = !kalk; teken(); return; }
+      if(e.target.id==='bGeef'){
+        S.t.insect = {soort, kalk}; S.w.insecten++; S.stats.insect++;
+        let txt = '';
+        if(S.fase==='dag') txt += `<p>${esc(S.naam)} slaapt. ${soort==='krekels'?'De krekels kruipen nu door het terrarium en houden '+hij()+' wakker.':'De meelwormen kruipen in de bodem weg.'}</p>`;
+        else { S.t.eetMoment = true; txt += `<p>Hap! ${esc(S.naam)} ${soort==='krekels'?'jaagt op de krekels':'eet de meelwormen'}.</p>`; }
+        if(S.fase==='dag') S.stress = clamp(S.stress+8,0,100);
+        if(!kalk) txt += expert('Zonder kalk missen de botten belangrijke stoffen. Bestuif insecten altijd met kalk.','bad');
+        if(S.w.insecten>2) txt += expert('Dit is al de '+S.w.insecten+'e keer deze week. 1 of 2 keer is genoeg.','bad');
+        txt += leer('insecten') || (soort==='meelwormen' ? leer('meelworm') : leer('kalk'));
+        save(); render();
+        dlg(`<h2>Insecten</h2>${txt}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
+      }
+    }});
+  teken();
+}
+function waterVerversen(){
+  if(!heeft('waterbak')) return dlg(`<h2>Geen waterbakje</h2>${expert('Je hebt nog geen waterbakje in het terrarium. Zet er eentje in via Inrichten.','bad')}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
+  if(S.waterDag===S.dag) return toast('Het water is al vers.');
+  S.waterDag = S.dag; save(); render(); toast('Vers water! 💧');
+}
+function schoonmaken(){
+  const b = S.bakje, oud = b && (b.schimmel || b.dag < S.dag);
+  const dagenGroot = S.dag - S.grootSchoon;
+  let h = `<h2>Schoonmaken</h2><div class="choices">`;
+  h += `<button class="choice" data-k="poep" ${S.poep.length?'':'disabled style="opacity:.5"'}><div class="em">💩</div><div><b>Poep weghalen</b><span>${S.poep.length?S.poep.length+' keer gevonden':'Geen poep te zien'}</span></div></button>`;
+  h += `<button class="choice" data-k="bakje" ${b?'':'disabled style="opacity:.5"'}><div class="em">🍽️</div><div><b>Voerbakje leegmaken</b><span>${!b?'Het bakje is leeg':oud?'Het voer is oud':'Het voer is nog vers'}</span></div></button>`;
+  if(S.eitjes) h += `<button class="choice" data-k="ei"><div class="em">🥚</div><div><b>Eitjes weghalen</b><span>${S.eitjes} eitjes in de legbak</span></div></button>`;
+  h += `<button class="choice" data-k="groot"><div class="em">🧽</div><div><b>Grote schoonmaak</b><span>${dagenGroot>=30?'Het is tijd: al '+dagenGroot+' dagen geleden!':'Laatste keer '+dagenGroot+' dagen geleden'}</span></div></button>`;
+  h += `</div><div id="sUit"></div><div class="row"><button class="btn" onclick="sluit()">Klaar</button></div>`;
+  dlg(h, {onclick: e => {
+    const c = e.target.closest('.choice'); if(!c || c.disabled) return;
+    const k = c.dataset.k; let uit = '';
+    if(k==='poep'){ S.poep = []; S.t.schoon = true; S.stats.schoon++; uit = expert('Opgeruimd! Netjes.','good') + leer('schoon'); }
+    if(k==='bakje'){ S.bakje = null; S.t.eetMoment = false; uit = expert(oud?'Goed zo! Oud voer gaat schimmelen.':'Het bakje is leeg. Er was nog vers voer in!', oud?'good':'') + (oud?leer('schimmel'):''); }
+    if(k==='ei'){ S.eitjes = 0; uit = expert('De eitjes zijn weg. Er zat geen baby in, want er is geen mannetje.','good') + leer('eieren'); }
+    if(k==='groot'){ S.grootSchoon = S.dag; S.poep = []; S.schoon = 100; S.t.schoon = true; S.stress = clamp(S.stress+6,0,100); S.stats.schoon++;
+      uit = expert(dagenGroot>=30?'Alles blinkt weer! Een grote schoonmaak geeft wel even wat onrust.':'Alles is schoon. Dit hoeft maar eens per maand, want het geeft onrust.', dagenGroot>=30?'good':''); }
+    uit += leer('handen');
+    c.disabled = true; c.style.opacity = .5; $('#sUit').innerHTML = uit; save(); render();
+  }});
+}
+function wegen(){
+  S.stats.weeg++; S.t.weeg = true;
+  const g = Math.round(S.gewicht*10)/10;
+  const vorige = S.log[S.log.length-1];
+  if(vorige.dag===S.dag) vorige.g = g; else S.log.push({dag:S.dag, g});
+  if(S.fase==='dag') S.stress = clamp(S.stress+4,0,100);
+  const verschil = vorige.dag!==S.dag ? g - vorige.g : 0;
+  const zin = vorige.dag===S.dag ? '' : verschil>0.05 ? `Dat is <b>${verschil.toFixed(1)} gram meer</b> dan op dag ${vorige.dag}.` : verschil < -0.05 ? `Dat is <b>${(-verschil).toFixed(1)} gram minder</b> dan op dag ${vorige.dag}. Let op!` : `Net zo zwaar als op dag ${vorige.dag}.`;
+  save(); render();
+  dlg(`<h2>Wegen ⚖️</h2><div style="position:relative;text-align:center"><img src="art/s_weegschaal.webp" alt="" style="width:60%"><div style="position:absolute;left:0;right:0;bottom:16%;font-size:38px;font-weight:900">${g.toFixed(1)} g</div></div>
+    <p>${esc(S.naam)} weegt <b>${g.toFixed(1)} gram</b>. ${zin}</p>${leer('wegen')}${S.gewicht>=15&&!S.weetjes.geslacht?expert('Weet je wat? Nu '+hij()+' groter is, kun je misschien zien of het een jongen of een meisje is. Kijk met het vergrootglas naar de onderkant!'):''}
+    <div class="row"><button class="btn ghost" onclick="boek('groei')">Groeilijn bekijken</button><button class="btn" onclick="sluit()">Oké</button></div>`);
+}
+function bekijken(){
+  const z = Object.keys(S.ziek);
+  const zichtbaar = S.fase==='avond' || !heeft('kurkbuis');
+  let obs = [];
+  if(!zichtbaar) obs.push(`${esc(S.naam)} slaapt in de kurkbuis. Je ziet alleen een stukje staart.`);
+  z.forEach(k => obs.push(ZIEKTES[k].teken + (S.ziek[k].beh?' (wordt behandeld)':'')));
+  if(S.vervelBezig) obs.push('De huid ziet er grijs en dof uit: '+hij()+' gaat vervellen.');
+  if(!S.staart) obs.push(`${esc(S.naam)} heeft geen staart meer. ${hij()==='zij'?'Ze':'Hij'} is wel gezond.`);
+  if(S.verzadigd < 40) obs.push('Een dun buikje. Heeft '+hij()+' genoeg gegeten?');
+  if(S.stress > 60) obs.push('Hij schrikt snel en verstopt zich veel. Te veel onrust?');
+  if(!z.length && S.verzadigd>=40 && S.stress<=60) obs.push('Heldere ogen, mooie huid. '+(isBaby()?'Nog een echte baby!':isVolw()?'Een prachtige volwassen gekko!':'Lekker aan het groeien.'));
+  dlg(`<h2>Bekijken 🔍</h2><img class="belly" src="${isBaby()?'art/b_'+S.morph+'.webp':'art/g_'+S.morph+'_voor.webp'}" alt="" style="max-height:34vh;filter:${gekkoFilter()}">
+    <ul>${obs.map(o=>'<li>'+o+'</li>').join('')}</ul>${leer('oogleden')}
+    <div class="row"><button class="btn ghost" id="bOnder">Onderkant bekijken</button><button class="btn" onclick="sluit()">Klaar</button></div>`,
+    {onclick: e => { if(e.target.id==='bOnder') onderkant(); }});
+}
+function onderkant(){
+  if(S.gewicht < 15){
+    return dlg(`<h2>Onderkant</h2><p>${esc(S.naam)} hangt tegen het glas. Je ziet de buik, maar ${hij()} is nog te klein om te zien of het een jongen of meisje is.</p>${expert('Wacht tot '+hij()+' ongeveer 15 gram weegt. Dan wordt het zichtbaar.')}${leer('geslacht')}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
+  }
+  if(S.sexBekend){
+    return dlg(`<h2>Onderkant</h2><img class="belly" src="art/o_${S.sex}.webp" alt=""><p>${esc(S.naam)} is een <b>${S.sex==='man'?'mannetje':'vrouwtje'}</b>.</p><div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
+  }
+  dlg(`<h2>Jongen of meisje?</h2><img class="belly" src="art/o_${S.sex}.webp" alt="">
+    <p>Kijk goed naar de plek onder de achterpootjes. Zie je twee bultjes en een V van stipjes? Of is het glad?</p>
+    <div class="row"><button class="btn" data-g="man">Mannetje</button><button class="btn" data-g="vrouw">Vrouwtje</button></div><div id="gUit"></div>`,
+    {onclick: e => {
+      const g = e.target.dataset.g; if(!g) return;
+      S.sexBekend = true; save();
+      const goed = g===S.sex;
+      $('#gUit').innerHTML = expert((goed?'Goed gezien! ':'Bijna! ') + `${esc(S.naam)} is een <b>${S.sex==='man'?'mannetje':'vrouwtje'}</b>. ` + (S.sex==='man'?'Je ziet de bultjes en de V van stipjes.':'De onderkant is glad. Een vrouwtje kan later eitjes leggen, ook zonder mannetje. Zorg voor een legbak!'), 'good') + leer('geslacht') + `<div class="row"><button class="btn" onclick="sluit()">Hoera!</button></div>`;
+      document.querySelectorAll('[data-g]').forEach(b=>b.disabled=true); render();
+    }});
+}
+function opHand(){
+  dlg(`<h2>Op je hand</h2><p>Hoe pak je ${esc(S.naam)} op?</p><div class="choices">
+    <button class="choice" data-k="rustig"><div class="em">🤲</div><div><b>Hand ervoor houden</b><span>Laat ${hij()} zelf op je hand lopen.</span></div></button>
+    <button class="choice" data-k="boven"><div class="em">🫳</div><div><b>Snel van boven pakken</b></div></button>
+    <button class="choice" data-k="staart"><div class="em">🫴</div><div><b>Bij de staart pakken</b></div></button>
+    </div><div id="hUit"></div><div class="row"><button class="btn ghost" onclick="sluit()">Laat maar</button></div>`,
+    {onclick: e => {
+      const c = e.target.closest('.choice'); if(!c) return;
+      const k = c.dataset.k; let t = '';
+      S.t.hand = (S.t.hand||0)+1;
+      if(S.fase==='dag'){ S.stress = clamp(S.stress+12,0,100); t += expert(esc(S.naam)+' lag te slapen en schrikt wakker. Overdag kun je '+hij()+' beter met rust laten.','bad'); }
+      if(k==='rustig'){
+        S.stress = clamp(S.stress + (S.t.hand>1?10:3),0,100);
+        t += expert(S.t.hand>1 ? 'Alweer? Te vaak oppakken geeft stress. Kijken is ook leuk!' : esc(S.naam)+' loopt rustig over je hand. '+(isBaby()?'Wat is '+hij()+' klein!':'Voel je de plakkerige teentjes?'), S.t.hand>1?'bad':'good') + leer('hand');
+      }
+      if(k==='boven'){ S.stress = clamp(S.stress+20,0,100); t += expert(esc(S.naam)+' schrikt enorm en springt weg! Van boven pakken voelt voor een klein dier als gevaar.','bad') + leer('hand'); }
+      if(k==='staart'){
+        if(S.staart){ S.staart = false; S.stress = clamp(S.stress+30,0,100);
+          t += expert('Oh nee! De staart laat los. '+esc(S.naam)+' blijft gezond, maar de staart groeit nooit meer terug.','bad') + leer('staart'); }
+        else t += expert(esc(S.naam)+' heeft geen staart meer om vast te pakken…','bad');
+      }
+      t += leer('handen');
+      $('#hUit').innerHTML = t; document.querySelectorAll('.choice').forEach(x=>x.disabled=true); save(); render();
+    }});
+}
+function dierenarts(){
+  const z = Object.keys(S.ziek);
+  S.stats.vet++;
+  const bg = `<div class="vet"><img class="bg" src="art/bg_dierenarts.webp" alt=""><img class="g" src="${gekkoSprite('rust')}" style="filter:${gekkoFilter()}" alt=""></div>`;
+  let h = `<h2>Bij de dierenarts 🩺</h2>${bg}`;
+  if(!z.length){
+    h += expert(`De dierenarts kijkt ${esc(S.naam)} goed na. "Gezond! ${hij()==='zij'?'Ze':'Hij'} weegt ${S.gewicht.toFixed(1)} gram. Ga zo door."`,'good') + leer('dierenarts') + leer('leeftijd');
+  } else {
+    z.forEach(k => { const d = ZIEKTES[k]; S.ziek[k].beh = true;
+      if(!S.stats.ziektes.includes(d.naam)) S.stats.ziektes.push(d.naam);
+      h += `<div class="expert bad"><div class="av">🩺</div><div><b>${d.naam}</b><br>Wat je ziet: ${d.teken}<br>Hoe komt het: ${d.oorzaak}<br><b>Wat helpt:</b> ${d.help}</div></div>`; });
+    h += expert('De dierenarts helpt. Maar jij moet thuis de oorzaak oplossen, anders komt het terug.');
+    if(S.ziek.slapstaart) h += leer('slapstaart');
+    if(S.ziek.rachitis) h += leer('kalk');
+    if(S.ziek.vervel) h += leer('vervellen');
+  }
+  save(); render();
+  dlg(h + `<div class="row"><button class="btn" onclick="sluit()">Naar huis</button></div>`);
+}
+
+// ---------- tijd ----------
+function volgende(){
+  if(S.fase==='dag'){
+    S.fase = 'avond';
+    S.luchtvocht = clamp(S.luchtvocht - 4, 25, 97);
+    if(S.bakje && !S.bakje.schimmel) S.t.eetMoment = true;
+    save(); render();
+    if(!S.weetjes.temp && heeft('meter')) dlg(`<h2>Het wordt avond 🌙</h2><p>${esc(S.naam)} wordt wakker. Kijk eens op de meter: het is ${S.tempNacht} °C.</p>${leer('temp')}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
+    return;
+  }
+  nacht();
+}
+function nacht(){
+  const verslag = [];
+  const n = esc(S.naam);
+  // eten
+  let gegeten = false, insectGegeten = false;
+  if(S.bakje && !S.bakje.schimmel && !(S.ziek.mondrot && !S.ziek.mondrot.beh)){
+    const kans1 = S.bakje.goed ? .92 : .5;
+    if(Math.random() < kans1){ gegeten = true; S.laatsteVoer = S.dag; verslag.push(`Het voerbakje is ${S.bakje.teveel?'half':'bijna'} leeg: ${n} heeft gegeten!`); }
+    else verslag.push(`${n} heeft het voer niet aangeraakt. Was het wel goed gemengd?`);
+    S.bakje.gegeten = gegeten;
+  }
+  if(S.t.insect){ insectGegeten = true; S.laatsteVoer = S.dag; S.kalk = clamp(S.kalk + (S.t.insect.kalk?6:-6),0,100); }
+  if(gegeten){ S.kalk = clamp(S.kalk+3,0,100); }
+  if(!gegeten && !insectGegeten){ S.kalk = clamp(S.kalk-2,0,100); }
+  if(heeft('uvb')) S.kalk = clamp(S.kalk+1,0,100);
+  if(gegeten || insectGegeten){ S.verzadigd = 100; S.honger = 0; }
+  else { S.verzadigd = clamp(S.verzadigd - (isBaby()?30:S.gewicht<20?22:14), 0, 100); if(S.verzadigd<25) S.honger++; }
+  if(S.t.insect && S.t.insect.soort==='krekels' && kans(.35)) S._krekelWeg = true;
+  // vocht
+  const sp = S.t.sproei||0;
+  let d = -26;
+  if(sp) d += 34 + Math.min(sp-1,1)*8;
+  if(S.waterDag===S.dag) d += 14;
+  if(S.bodem==='papier') d -= 5;
+  if(heeft('pothos')||heeft('liaan')) d += 3;
+  if(S.tempDag>=28 && !S.t.hitteOk) d -= 15;
+  S.vocht = clamp(S.vocht + d, 0, 100);
+  S.droogNachten = S.vocht < 30 ? S.droogNachten+1 : 0;
+  // stress
+  let st = -12;
+  if(!heeft('kurkbuis') && !heeft('pothos') && !heeft('bladeren')) st += 9;
+  if(S.terrarium==='liggend') st += 5;
+  if(S.terrarium==='klein' && S.gewicht>=20) st += 5;
+  if(sp>3) st += 4;
+  S.stress = clamp(S.stress + st, 0, 100);
+  // poep en schoon
+  if((gegeten||insectGegeten) && !S.ziek.verstopt && kans(.6) && S.poep.length<6){
+    S.poep.push([rnd(460,880), rnd(598,640)]);
+  }
+  if(S.bakje && (S.bakje.dag < S.dag || S.bakje.gegeten)){ S.bakje.dag < S.dag && (S.bakje.schimmel = true); }
+  if(S.bakje && S.bakje.gegeten && !S.bakje.teveel) S.bakje = null;
+  S.schoon = clamp(100 - S.poep.length*12 - (S.bakje&&S.bakje.schimmel?25:0) - Math.max(0,S.dag-S.grootSchoon-30)*2, 0, 100);
+  S.vies = (S.schoon<40) ? S.vies+1 : 0;
+  // vervellen
+  if(S.vervelBezig){
+    S.vervelBezig = false;
+    if(S.luchtvocht>=55 && sp) { verslag.push(`${n} heeft verveld! Het oude vel is opgegeten. Knap gedaan.`); S._vervelWeetje = true; }
+    else if(heeft('legbak') && sp) { verslag.push(`${n} heeft verveld in het vochtige mosbakje. Goed dat dat er stond!`); S._vervelWeetje = true; }
+    else { S.ziek.vervel = S.ziek.vervel || {dagen:3}; verslag.push(`Oei, er blijven stukjes vel aan ${zijn()} tenen zitten. Het was te droog.`); }
+  } else if(--S.vervelOver <= 0){
+    S.vervelBezig = true; S.vervelOver = isBaby()?7:S.gewicht<25?12:20;
+  }
+  // groei
+  const ziekErnst = Object.keys(S.ziek).reduce((a,k)=>a+ZIEKTES[k].ernst*(S.ziek[k].beh?.4:1),0);
+  if((gegeten||insectGegeten) && ziekErnst<40){
+    const k = S.bakje&&!S.bakje.goed ? .05 : .085;
+    S.gewicht += (k*S.gewicht*(1-S.gewicht/46) + .02) * (S.stress>60?.6:1) * (insectGegeten&&S.t.insect.kalk?1.1:1);
+  } else if(S.verzadigd < 30) S.gewicht = Math.max(1.6, S.gewicht*0.985);
+  if(S.w.insecten>3 && insectGegeten) S.gewicht += .05;
+  // ziektes
+  const nieuw = k => { if(!S.ziek[k]){ S.ziek[k] = {dagen: 4}; verslag.push(`${n} ziet er niet goed uit: ${ZIEKTES[k].teken.toLowerCase()}`); } };
+  if(S.droogNachten>=2) nieuw('droog');
+  if(S.honger>=3) nieuw('mager');
+  if(S.kalk < 25) nieuw('rachitis');
+  if(!heeft('kurktak') && !heeft('bamboe') && !heeft('liaan') && !heeft('pothos')) S.floppy++; else S.floppy = Math.max(0,S.floppy-1);
+  if(S.terrarium==='liggend' && S.gewicht>15) S.floppy += .5;
+  if(S.floppy>=8) nieuw('slapstaart');
+  if(S.vies>=3 && S.stress>45) nieuw('mondrot');
+  if(S.koud>=2) nieuw('long');
+  if(S.bodem==='zand' && S.dag>4 && kans(.12)) nieuw('verstopt');
+  // eitjes
+  if(S.sex==='vrouw' && isVolw()){
+    if(++S.eiTimer >= 24){ S.eiTimer = 0;
+      if(heeft('legbak') && S.kalk>=45){ S.eitjes = 2; S._eitjes = true; verslag.push(`Kijk! Er liggen 2 eitjes in de legbak. ${n} is dus een vrouwtje.`); S.sexBekend = true; }
+      else { nieuw('legnood'); S.sexBekend = true; }
+    }
+  }
+  // genezen
+  const fixes = {
+    droog: () => S.vocht>=60, mager: () => S.verzadigd>=80, vervel: () => (sp && heeft('legbak')) || (sp>=1 && S.luchtvocht>=60),
+    rachitis: () => S.kalk>=50, slapstaart: () => S.floppy===0, mondrot: () => S.schoon>=70, long: () => S.koud===0,
+    legnood: () => heeft('legbak') && S.kalk>=45, verstopt: () => S.bodem!=='zand'
+  };
+  const zelf = ['droog','mager','vervel'];
+  for(const k of Object.keys(S.ziek)){
+    const z = S.ziek[k];
+    if(fixes[k]()){ if(z.beh || zelf.includes(k)){ z.dagen--; if(z.dagen<=0){ delete S.ziek[k]; verslag.push(`Goed nieuws: ${n} is beter! (${ZIEKTES[k].naam})`); if(!S.stats.ziektes.includes(ZIEKTES[k].naam)) S.stats.ziektes.push(ZIEKTES[k].naam); } } }
+    else if(z.beh && kans(.25)) verslag.push(`${ZIEKTES[k].naam} gaat nog niet over. De oorzaak is nog niet opgelost.`);
+  }
+  if(S.t.insect && S.t.insect.soort==='krekels' && S._krekelWeg){ S._krekelWeg=false; verslag.push('Er is een krekel ontsnapt! Hij tjirpt de hele nacht onder de kast. 🦗'); }
+  // nieuwe dag
+  S.dag++; S.fase = 'dag'; S.t = {};
+  if(S.dag - S.w.start >= 7){ S.w = {insecten:0, start:S.dag}; }
+  S.luchtvocht = clamp(sp ? 52 + Math.min(sp,2)*4 : 38, 25, 95) - (S.bodem==='papier'?6:0);
+  S.tempDag = Math.round(rnd(21.5,25.5)); S.tempNacht = S.tempDag - Math.round(rnd(2,4));
+  S.koud = Math.max(0, S.koud-1);
+  S.event = null;
+  if(S.dag>3 && kans(.18)) S.event = kans(.5) ? 'hitte' : 'koud';
+  if(S.event==='hitte'){ S.tempDag = 29; S.tempNacht = 25; }
+  if(S.event==='koud'){ S.tempDag = 19; S.tempNacht = 15; }
+  save(); render();
+  ochtendMelding(false, verslag);
+}
+function ochtendMelding(hervat, verslag=[]){
+  if(hervat){ if(S.naam) toast(`Welkom terug bij ${S.naam}!`); return; }
+  let h = `<h2>Goedemorgen! Dag ${S.dag} ☀️</h2>`;
+  if(verslag.length) h += `<ul>${verslag.map(v=>'<li>'+v+'</li>').join('')}</ul>`;
+  else h += `<p>${esc(S.naam)} heeft een rustige nacht gehad.</p>`;
+  if(S._vervelWeetje){ h += leer('vervellen'); S._vervelWeetje=false; }
+  if(S._eitjes){ h += leer('eieren'); S._eitjes=false; }
+  if(S.vervelBezig) h += expert(`${esc(S.naam)} ziet er dof en grijs uit. Vannacht gaat ${hij()} vervellen. Zorg dat het vochtig genoeg is!`);
+  if(S.terrarium==='klein' && S.gewicht>=20) h += expert(`${esc(S.naam)} wordt te groot voor het kleine terrarium. Kies bij Inrichten een groter terrarium.`,'bad');
+  if(S.dag===10 || S.dag===30) h += leer('groei');
+  if(S.event){
+    const heet = S.event==='hitte';
+    h += `<div class="expert bad"><div class="av">${heet?'🔥':'🥶'}</div><div><b>${heet?'Hittegolf!':'Koude nacht op komst!'}</b> ${heeft('meter')?'De meter zegt '+S.tempDag+' °C.':'Je voelt dat het '+(heet?'heel warm':'koud')+' is in de kamer.'} Wat doe je?</div></div>
+      <div class="choices" id="evt">
+      ${heet?`<button class="choice" data-e="goed"><div><b>Gordijnen dicht, kamer koeler, extra sproeien</b></div></button>
+             <button class="choice" data-e="lamp"><div><b>Een extra lamp aanzetten</b></div></button>
+             <button class="choice" data-e="niks"><div><b>Niks doen</b></div></button>`
+           :`<button class="choice" data-e="goed"><div><b>De verwarming in de kamer iets hoger zetten</b></div></button>
+             <button class="choice" data-e="bad"><div><b>${esc(S.naam)} in een warm badje doen</b></div></button>
+             <button class="choice" data-e="niks"><div><b>Niks doen</b></div></button>`}
+      </div><div id="evUit"></div>`;
+    dlg(h + `<div class="row"><button class="btn" id="bOk" disabled>Oké</button></div>`, {onclick: e => {
+      if(e.target.id==='bOk') return sluit();
+      const c = e.target.closest('[data-e]'); if(!c) return;
+      const k = c.dataset.e; let t;
+      if(heet){
+        if(k==='goed'){ S.tempDag = 26; S.tempNacht = 23; S.t.hitteOk = true; t = expert('Slim! Het blijft onder de 28 graden.','good'); }
+        else if(k==='lamp'){ S.tempDag = 31; S.stress = clamp(S.stress+25,0,100); S.vocht = clamp(S.vocht-20,0,100); t = expert('Oei, nu is het nog warmer: 31 °C! Te warm is gevaarlijk voor een wimpergekko. Ze komen uit een koel bergbos.','bad'); }
+        else { S.stress = clamp(S.stress+12,0,100); S.vocht = clamp(S.vocht-10,0,100); t = expert('Het wordt 29 °C. Dat is te warm. '+esc(S.naam)+' krijgt het zwaar.','bad'); }
+      } else {
+        if(k==='goed'){ S.tempNacht = 18; t = expert('Goed zo! \'s Nachts mag het 18 tot 22 °C zijn.','good'); }
+        else if(k==='bad'){ S.stress = clamp(S.stress+15,0,100); S.koud++; t = expert('Een badje maakt hem nat, en daarna nog kouder. Geen goed idee.','bad'); }
+        else { S.koud += 2; t = expert('Het wordt 15 °C vannacht. Te koud. Pas op voor longontsteking!','bad'); }
+      }
+      t += leer('temp');
+      document.querySelectorAll('[data-e]').forEach(b=>b.disabled=true);
+      $('#evUit').innerHTML = t; $('#bOk').disabled = false; save(); render();
+    }});
+    return;
+  }
+  dlg(h + `<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
+}
+
+// ---------- expertboek ----------
+function boek(tab){
+  const tabs = [['weetjes','Weetjes'],['groei','Groeilijn'],['spullen','Boodschappen'],['ouders','Voor papa en mama']];
+  let h = `<h2>📖 Gekko-expertboek</h2><div class="tabs">${tabs.map(([k,n])=>`<button class="${k===tab?'on':''}" data-t="${k}">${n}</button>`).join('')}</div>`;
+  if(tab==='weetjes'){
+    const ids = Object.keys(WEETJES), n = Object.keys(S.weetjes).length;
+    h += `<p class="small">Je kent ${n} van de ${ids.length} weetjes. Speel verder om er meer te vinden!</p><div class="cards">`;
+    ids.forEach(id => h += S.weetjes[id] ? `<div class="card"><b>${WEETJES[id][0]}</b>${WEETJES[id][1]}</div>` : `<div class="card locked">?</div>`);
+    h += `</div>`;
+  }
+  if(tab==='groei') h += groeiSvg();
+  if(tab==='spullen'){
+    const lijst = ['terrarium','bodem', ...ITEM_VOLGORDE.filter(heeft), 'spuit','poeder','kalk','weegschaal', ...(S.stats.insect?['insecten']:[])];
+    const naam = k => k==='terrarium'?'Terrarium ('+TERRARIA[S.terrarium].naam+')':k==='bodem'?'Bodem ('+BODEMS[S.bodem].naam+')':ITEMS[k]?ITEMS[k].naam:({spuit:'Plantenspuit',poeder:'Poedervoer',kalk:'Kalkpoeder',weegschaal:'Keukenweegschaal',insecten:'Insecten'})[k];
+    h += `<p class="small">Zoek samen met papa of mama op wat alles kost, en vul het in. Dan rekent het boek het totaal uit.</p><table class="shop">`;
+    lijst.forEach(k => h += `<tr><td>${naam(k)}</td><td style="text-align:right">€ <input inputmode="decimal" data-p="${k}" value="${S.prijzen[k]??''}"></td></tr>`);
+    h += `<tr><td><b>Totaal</b></td><td style="text-align:right"><b id="tot"></b></td></tr></table>`;
+    h += expert('Vergeet niet: elke maand koop je nieuw voer, en eens per jaar ga je naar de dierenarts.');
+  }
+  if(tab==='ouders'){
+    const n = Object.keys(S.weetjes).length;
+    h += `<div class="card" style="font-size:17px"><p>Ik heb <b>${esc(S.naam)}</b> ${S.dag} dagen verzorgd.</p>
+      <p>Ik heb ${S.stats.sproei} keer gesproeid, ${S.stats.voer} keer voer gemaakt, ${S.stats.insect} keer insecten gegeven, ${S.stats.weeg} keer gewogen en ${S.stats.schoon} keer schoongemaakt.</p>
+      <p>Ik ken <b>${n}</b> van de ${Object.keys(WEETJES).length} weetjes over wimpergekko's.</p>
+      <p>${S.stats.ziektes.length?'Ziektes die ik heb leren herkennen: <b>'+S.stats.ziektes.join(', ')+'</b>.':'Mijn gekko is nog niet ziek geweest.'}</p>
+      <p>${esc(S.naam)} weegt nu ${S.gewicht.toFixed(1)} gram${S.sexBekend?' en is een '+(S.sex==='man'?'mannetje':'vrouwtje'):''}.</p></div>
+      ${expert('Een echte wimpergekko kan 15 tot 20 jaar oud worden. Bespreek samen: wie zorgt er voor hem als je op vakantie gaat?')}`;
+  }
+  h += `<div class="row"><button class="btn" onclick="sluit()">Sluiten</button></div>`;
+  dlg(h, {onclick: e => { const t = e.target.dataset.t; if(t) boek(t); }});
+  if(tab==='spullen'){
+    const tel = () => { let s=0; document.querySelectorAll('[data-p]').forEach(i=>{ const v=parseFloat(i.value.replace(',','.')); if(!isNaN(v)) s+=v; S.prijzen[i.dataset.p]=i.value; }); $('#tot').textContent = '€ '+s.toFixed(2).replace('.',','); save(); };
+    document.querySelectorAll('[data-p]').forEach(i=>i.oninput=tel); tel();
+  }
+}
+function groeiSvg(){
+  const L = S.log, W = 560, H = 300, p = 42;
+  const maxD = Math.max(14, S.dag), maxG = 50;
+  const x = d => p + (d-1)/(maxD-1)*(W-p-14), y = g => H-p - g/maxG*(H-p-14);
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;background:#fff;border-radius:12px">`;
+  for(let g=0; g<=50; g+=10) s += `<line x1="${p}" x2="${W-14}" y1="${y(g)}" y2="${y(g)}" stroke="#e8e0cc"/><text x="${p-6}" y="${y(g)+5}" text-anchor="end" font-size="13" fill="#777">${g}</text>`;
+  s += `<rect x="${p}" y="${y(50)}" width="${W-p-14}" height="${y(35)-y(50)}" fill="#e3f2df"/><text x="${W-18}" y="${y(36.5)}" text-anchor="end" font-size="13" fill="#3f7a4a">volwassen</text>`;
+  s += `<text x="${p}" y="${H-12}" font-size="13" fill="#777">dag 1</text><text x="${W-14}" y="${H-12}" font-size="13" fill="#777" text-anchor="end">dag ${maxD}</text><text x="12" y="${y(25)}" font-size="13" fill="#777" transform="rotate(-90 12 ${y(25)})" text-anchor="middle">gram</text>`;
+  if(L.length>1) s += `<polyline fill="none" stroke="#3f7a4a" stroke-width="3.5" stroke-linejoin="round" points="${L.map(o=>x(o.dag)+','+y(o.g)).join(' ')}"/>`;
+  L.forEach(o => s += `<circle cx="${x(o.dag)}" cy="${y(o.g)}" r="5" fill="#3f7a4a"/>`);
+  const l = L[L.length-1]; s += `<text x="${x(l.dag)+8}" y="${y(l.g)-8}" font-size="15" font-weight="800" fill="#2c2a22">${l.g.toFixed(1)} g</text>`;
+  return s + `</svg><p class="small">Elk bolletje is een keer wegen. Weeg elke week, dan zie je hoe ${esc(S.naam)} groeit.</p>`;
+}
+
+initStart();

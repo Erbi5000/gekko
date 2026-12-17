@@ -61,8 +61,7 @@ function initStart(){
   $('#bNieuw').onclick = () => { S = nieuweStaat(); stapTerrarium(); };
   $('#bOuders').onclick = () => ouderslot(s);
 }
-// Een gekko geef je niet zomaar weg: opnieuw beginnen kan alleen met de oudercode.
-const OUDERCODE = '7351';
+// Een gekko geef je niet zomaar weg: eerst een verhaaltje, dan een oké van papa of mama.
 function checkVerhaal(t){
   const woorden = (t.toLowerCase().match(/[a-zà-ÿ']+/g) || []);
   const echt = woorden.filter(w => /[aeiouyàáäëéèïíóöüú]/.test(w) && !/(.)\1\1/.test(w) && w.length <= 20);
@@ -76,7 +75,8 @@ function checkVerhaal(t){
 }
 function ouderslot(oud){
   dlg(`<h2>Een nieuwe gekko? ✍️</h2>
-    <p>Een echte wimpergekko blijft 15 tot 20 jaar bij je. Je ruilt hem niet zomaar in. ${esc(oud.naam)} zou dan naar een opvang voor reptielen gaan.</p>
+    ${expert(`<b>Een gekko is een levend dier.</b> Een wimpergekko kan 15 tot 20 jaar oud worden, misschien zelfs 25. Als jij nu een gekko krijgt, ben je misschien al 25 jaar als hij oud is! Een levend dier kun je niet zomaar wegdoen en inruilen voor een ander exemplaar, zoals speelgoed. Hij went aan jou en aan zijn terrarium. Als je echt niet meer voor hem kunt zorgen, moet je een goed nieuw thuis of een opvang voor reptielen zoeken. Dat doe je altijd samen met papa of mama.`)}
+    <p>${esc(oud.naam)} zou dan naar een opvang voor reptielen gaan.</p>
     <p><b>Schrijf een verhaaltje voor papa of mama:</b> waarom vind jij dat je opnieuw mag beginnen? Wat heb je geleerd van ${esc(oud.naam)}, en wat ga je nu anders doen?</p>
     <p class="small">Typen of inspreken mag allebei. Spelfouten maken niet uit.</p>
     <textarea id="vh" rows="6" style="width:100%;font:inherit;font-size:18px;padding:10px;border-radius:12px;border:3px solid var(--edge);resize:vertical" placeholder="Ik vind dat ik een nieuwe gekko mag, omdat..."></textarea>
@@ -92,30 +92,18 @@ function ouderslot(oud){
     }});
 }
 function ouderCode(oud, verhaal){
-  let code = '';
-  const teken = () => { $('#oc').textContent = '●'.repeat(code.length) + '○'.repeat(4-code.length); };
-  dlg(`<h2>Voor papa of mama 🔒</h2>
-    <div class="card" style="white-space:pre-wrap;font-size:17px;max-height:30vh;overflow:auto">${esc(verhaal)}</div>
-    <p>Mag ${esc(oud.naam)} naar de opvang en komt er een nieuwe gekko? Vul dan de oudercode in.</p>
-    <div id="oc" style="font-size:40px;letter-spacing:12px;text-align:center;margin:6px 0">○○○○</div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:0 auto">
-      ${[1,2,3,4,5,6,7,8,9,'⌫',0,'✓'].map(k=>`<button class="btn ghost" data-k="${k}" style="min-height:58px;font-size:26px">${k}</button>`).join('')}
-    </div><div id="ocUit"></div>
-    <div class="row"><button class="btn" id="ocTerug">Nee, ${esc(oud.naam)} blijft</button></div>`,
+  dlg(`<h2>Voor papa of mama 👀</h2>
+    <p>Lees samen wat er geschreven is:</p>
+    <div class="card" style="white-space:pre-wrap;font-size:18px;max-height:36vh;overflow:auto">${esc(verhaal)}</div>
+    <p>Mag ${esc(oud.naam)} naar de opvang en komt er een nieuwe gekko?</p>
+    <div class="row"><button class="btn ghost" id="ocNee">Nee, ${esc(oud.naam)} blijft</button><button class="btn alt" id="ocJa">Papa of mama: oké</button></div>`,
     {onclick: e => {
-      if(e.target.id==='ocTerug'){ $('#dlg').hidden = true; return; }
-      const k = e.target.dataset.k; if(k===undefined) return;
-      if(k==='⌫'){ code = code.slice(0,-1); teken(); return; }
-      if(k==='✓'){
-        if(code===OUDERCODE){
-          const vorige = {naam:oud.naam, dagen:oud.dag, gewicht:oud.gewicht, verhaal, datum:new Date().toLocaleDateString('nl-NL')};
-          try{ localStorage.removeItem(KEY); }catch(_){}
-          S = nieuweStaat(); S.vorige = [...(oud.vorige||[]), vorige]; S.sterren = oud.sterren||0; S.weetjes = oud.weetjes||{}; stapTerrarium();
-        }
-        else { code=''; teken(); $('#ocUit').innerHTML = expert('Die code klopt niet.','bad'); }
-        return;
+      if(e.target.id==='ocNee'){ $('#dlg').hidden = true; return; }
+      if(e.target.id==='ocJa'){
+        const vorige = {naam:oud.naam, dagen:oud.dag, gewicht:oud.gewicht, verhaal, datum:new Date().toLocaleDateString('nl-NL')};
+        try{ localStorage.removeItem(KEY); }catch(_){}
+        S = nieuweStaat(); S.vorige = [...(oud.vorige||[]), vorige]; S.sterren = oud.sterren||0; S.weetjes = oud.weetjes||{}; stapTerrarium();
       }
-      if(code.length<4){ code += k; teken(); }
     }});
 }
 document.querySelectorAll('[data-fs]').forEach(b => b.onclick = fullscreen);

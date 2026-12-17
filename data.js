@@ -17,9 +17,18 @@ const ITEMS = {
   legbak:     {naam:'Legbak met mos', img:'art/i_legbak.webp',     x:560,y:578,w:108, laag:'voor',   soort:'vocht',  uitleg:'Bakje met vochtig mos. Fijn bij het vervellen, en een vrouwtje legt er eitjes in.'},
   kurkbuis:   {naam:'Kurkbuis',       img:'art/i_kurkbuis.webp',   x:662,y:560,w:142, laag:'voor',   soort:'schuil', uitleg:'Schuilplek. Hier slaapt de gekko overdag.'},
   waterbak:   {naam:'Waterbakje',     img:'art/i_waterbak.webp',   x:800,y:602,w:104, laag:'voor',   soort:'water',  uitleg:'Ondiep bakje met vers water. Elke dag verversen.'},
-  bladeren:   {naam:'Droge bladeren', img:'art/i_bladeren.webp',   x:574,y:622,w:118, laag:'voor',   soort:'groen',  uitleg:'Bladeren op de bodem. Verstopplek en het ziet er natuurlijk uit.'}
+  bladeren:   {naam:'Droge bladeren', img:'art/i_bladeren.webp',   x:574,y:622,w:118, laag:'voor',   soort:'groen',  uitleg:'Bladeren op de bodem. Verstopplek en het ziet er natuurlijk uit.'},
+  kokos:      {naam:'Kokosnoothuisje',img:'art/x_kokos.webp',      x:470,y:578,w:112, laag:'voor', soort:'schuil', oordeel:'goed', uitleg:'Goed! Een natuurlijke schuilplek die ook wat vocht vasthoudt.'},
+  nepplant:   {naam:'Plastic plant',  img:'art/x_nepplant.webp',   x:812,y:500,w:100, laag:'voor', soort:'groen',  oordeel:'goed', uitleg:'Prima. Bladeren om tussen te zitten en makkelijk schoon te maken. Een echte plant houdt wel meer vocht vast.'},
+  lego:       {naam:'Lego-huisje (idee van Abel!)', img:'art/x_lego.webp', x:700,y:545,w:108, laag:'voor', soort:'schuil', oordeel:'kan', uitleg:'Leuk idee! Als schuilplek werkt het. Maar het houdt geen vocht vast, en vuil en schimmel blijven in de randjes zitten. Dus vaak schoonmaken!'},
+  waterdiep:  {naam:'Diepe waterbak', img:'art/x_waterdiep.webp', x:812,y:588,w:96,  laag:'voor', soort:'water',  oordeel:'kan', uitleg:'Voor een volwassen gekko kan het. Een kleine baby kan er moeilijk uitklimmen. Voor een baby is een ondiep bakje beter.'},
+  lamp:       {naam:'Gekleurd nachtlampje', img:'art/x_lamp.webp',  x:448,y:96, w:56,  laag:'achter', soort:'licht', oordeel:'fout', uitleg:'Liever niet. Een wimpergekko wil \'s nachts donker. Licht in de nacht verstoort zijn ritme.'},
+  warmtesteen:{naam:'Warmtesteen',    img:'art/x_warmtesteen.webp',x:590,y:612,w:118, laag:'voor', soort:'warmte', oordeel:'fout', uitleg:'Gevaarlijk! Een warmtesteen wordt ongelijk heet en kan brandwonden geven. En een wimpergekko heeft geen extra warmte nodig.'},
+  grind:      {naam:'Gekleurd grind', img:'art/x_grind.webp',      x:740,y:626,w:100, laag:'voor', soort:'bodem',  oordeel:'fout', uitleg:'Niet doen! Kleine steentjes kan de gekko inslikken. Dan raakt zijn buik verstopt.'},
+  cactus:     {naam:'Cactus',         img:'art/x_cactus.webp',     x:438,y:560,w:62,  laag:'voor', soort:'groen',  oordeel:'fout', uitleg:'Au! Met die stekels kan de gekko zich prikken. En een cactus hoort in de woestijn, niet in een vochtig bos.'},
+  dennenschors:{naam:'Dennenschors',  img:'art/x_dennenschors.webp',x:516,y:624,w:104,laag:'voor', soort:'bodem',  oordeel:'fout', uitleg:'Liever niet. Dennen- en cederhout geven geurige oliën af. Die zijn slecht voor de longen van reptielen.'}
 };
-const ITEM_VOLGORDE = ['kurktak','bamboe','liaan','voerrichel','meter','uvb','pothos','legbak','kurkbuis','waterbak','bladeren'];
+const ITEM_VOLGORDE = ['kurktak','bamboe','liaan','voerrichel','meter','uvb','lamp','pothos','nepplant','cactus','legbak','kokos','kurkbuis','lego','dennenschors','warmtesteen','grind','waterbak','waterdiep','bladeren'];
 
 const TERRARIA = {
   groot:   {naam:'Staand, 45 x 45 x 60 cm', em:'🟩', goed:true,  uitleg:'Goed! Hoog genoeg om te klimmen, ook als hij volwassen is.'},
@@ -58,7 +67,11 @@ const WEETJES = {
   dierenarts:['Naar de dierenarts','Eens per jaar een controle bij een dierenarts die verstand heeft van reptielen.'],
   uvb:       ['UVB-lamp','Een zwakke UVB-lamp, 12 uur per dag, helpt bij het maken van vitamine D3.'],
   slapstaart:['Slappe staart','Als een gekko steeds ondersteboven tegen het glas hangt, kan zijn staart omklappen. Genoeg takken en bladeren helpen.'],
-  schimmel:  ['Voer bederft','Oud voer gaat na een dag schimmelen. Haal het op tijd weg.']
+  schimmel:  ['Voer bederft','Oud voer gaat na een dag schimmelen. Haal het op tijd weg.'],
+  warmte:    ['Geen warmtesteen','Een warmtesteen wordt ongelijk heet en kan brandwonden geven. Wimpergekko\'s komen uit een koel bergbos en hebben geen extra warmte nodig.'],
+  geur:      ['Geen dennenhout','Dennen- en cederhout geven geurige oliën af. Die kunnen de longen en zenuwen van reptielen beschadigen.'],
+  donker:    ['\'s Nachts donker','Een nachtdier wil \'s nachts echt donker. Licht verstoort zijn ritme.'],
+  lego:      ['Zelf bouwen','Je kunt zelf dingen voor je gekko bouwen. Kies wel spullen die je goed schoon kunt maken en die geen scherpe randjes hebben.']
 };
 
 const ZIEKTES = {
@@ -70,7 +83,9 @@ const ZIEKTES = {
   mondrot: {naam:'Mondrot',           teken:'Witte of gele smurrie bij zijn bek.', oorzaak:'Stress en een vies terrarium.', help:'Schoonmaken, rust, en de dierenarts geeft medicijnen.', ernst:35},
   long:    {naam:'Longontsteking',    teken:'Hij ademt moeilijk en heeft slijm bij zijn neus.', oorzaak:'Te koud of tocht.', help:'Temperatuur goed houden, en de dierenarts geeft medicijnen.', ernst:40},
   legnood: {naam:'Legnood',           teken:'Dikke buik, maar ze kan haar eitjes niet kwijt.', oorzaak:'Geen legbak of te weinig kalk.', help:'Legbak met vochtig mos en genoeg kalk. De dierenarts helpt.', ernst:45},
-  verstopt:{naam:'Verstopping',       teken:'Hij poept niet en heeft een dikke buik.', oorzaak:'Hij heeft zand ingeslikt.', help:'Andere bodem (kokosgrond). De dierenarts helpt.', ernst:35}
+  verstopt:{naam:'Verstopping',       teken:'Hij poept niet en heeft een dikke buik.', oorzaak:'Hij heeft zand of steentjes ingeslikt.', help:'Geen zand of grind, maar kokosgrond. De dierenarts helpt.', ernst:35},
+  brand:   {naam:'Brandwond',         teken:'Een rode, kale plek op zijn buik.', oorzaak:'Hij lag op de warmtesteen.', help:'Warmtesteen eruit. De dierenarts verzorgt de wond.', ernst:35},
+  geur:    {naam:'Last van geurstoffen', teken:'Hij is sloom en ademt moeilijk.', oorzaak:'Dennenschors geeft geurige oliën af.', help:'Dennenschors eruit, en kurk of kokos gebruiken.', ernst:30}
 };
 
 // Andere gekko's en reptielen (expertboek). img wordt later toegevoegd; ontbreekt hij, dan tonen we de emoji.
@@ -115,5 +130,8 @@ const VRAGEN = [
   {v:'Waar komt de wimpergekko vandaan?', o:['Nederland','Nieuw-Caledonië','Zuid-Amerika'], a:1, r:'wimper'},
   {v:'Wat dacht men lang over de wimpergekko, tot 1994?', o:['Dat hij kon vliegen','Dat hij uitgestorven was','Dat hij giftig was'], a:1, r:'wimper'},
   {v:'Welk reptiel houdt van een hete zonplek onder een lamp?', o:['Baardagaam','Wimpergekko','Hazelworm'], a:0, r:'baard'},
+  {v:'Is een warmtesteen goed voor een wimpergekko?', o:['Ja, lekker warm','Nee, hij kan zich branden','Alleen in de zomer'], a:1, w:'warmte'},
+  {v:'Wat wil een wimpergekko \'s nachts?', o:['Een gekleurd lampje','Donker','Muziek'], a:1, w:'donker'},
+  {v:'Waarom is dennenschors geen goed idee?', o:['Het is te zwaar','Het geeft geurige oliën af','Het is te zacht'], a:1, w:'geur'},
   {v:'Wat is de enige giftige slang in het wild in Nederland?', o:['Ringslang','Adder','Gladde slang'], a:1, r:'adder'}
 ];

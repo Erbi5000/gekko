@@ -38,6 +38,7 @@ let toastT;
 function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>el.hidden=true, 2600); }
 function expert(t, soort=''){ return `<div class="expert ${soort}"><div class="av">🦎</div><div>${t}</div></div>`; }
 function leer(id){
+  if(!WEETJES[id]) return '';
   if(!S.weetjes[id]){ S.weetjes[id]=S.dag; save(); return `<div class="expert good"><div class="av">📖</div><div><b>Nieuw weetje: ${WEETJES[id][0]}</b><br>${WEETJES[id][1]}</div></div>`; }
   return '';
 }
@@ -47,6 +48,7 @@ const zijn = () => S.sexBekend ? (S.sex==='man'?'zijn':'haar') : 'zijn';
 const isBaby = () => S.gewicht < 8;
 const isVolw = () => S.gewicht >= 35;
 const heeft = id => !!S.items[id];
+const schuil = () => ['kurkbuis','kokos','lego','pothos','nepplant','bladeren'].some(heeft);
 
 // ---------- start ----------
 function initStart(){
@@ -112,8 +114,9 @@ function stapInrichten(eerste){
     const b = e.target.closest('.item');
     if(b){ const id=b.dataset.id; S.items[id] = !S.items[id]; if(!S.items[id]) delete S.items[id];
       b.classList.toggle('on', heeft(id)); b.querySelector('.v').textContent = heeft(id)?'✓ erin':'';
-      let ex = heeft(id) ? expert(ITEMS[id].uitleg,'good') : expert(ITEMS[id].naam+' is eruit.');
-      if(heeft(id) && id==='uvb') ex += leer('uvb');
+      const oo = ITEMS[id].oordeel || 'goed';
+      let ex = heeft(id) ? expert(ITEMS[id].uitleg, oo==='goed'?'good':oo==='fout'?'bad':'') : expert(ITEMS[id].naam+' is eruit.' + (ITEMS[id].oordeel==='fout'?' Goede keus!':''), ITEMS[id].oordeel==='fout'?'good':'');
+      if(heeft(id)) ex += leer(({uvb:'uvb',warmtesteen:'warmte',dennenschors:'geur',lamp:'donker',lego:'lego',grind:'bodem'})[id] || '_') ;
       $('#uitleg').innerHTML = ex; render(); save(); return; }
     if(e.target.id==='bTer') return kiesOpnieuw('terrarium');
     if(e.target.id==='bBod') return kiesOpnieuw('bodem');
@@ -135,8 +138,9 @@ function kiesOpnieuw(wat){
 function klaarInrichten(eerste){
   const mist = [];
   if(!heeft('kurktak') && !heeft('bamboe')) mist.push('iets om op te klimmen');
-  if(!heeft('kurkbuis') && !heeft('pothos') && !heeft('bladeren')) mist.push('een schuilplek');
-  if(!heeft('waterbak')) mist.push('een waterbakje');
+  if(!schuil()) mist.push('een schuilplek');
+  if(!heeft('waterbak') && !heeft('waterdiep')) mist.push('een waterbakje');
+  if(['lamp','warmtesteen','grind','cactus','dennenschors'].some(heeft)) mist.push('<i>en er staat iets in dat niet goed is voor een gekko</i>');
   if(!heeft('voerrichel')) mist.push('een voerplek');
   if(!heeft('meter')) mist.push('een meter voor temperatuur en vocht');
   if(mist.length && !S._mistGezegd){
@@ -194,6 +198,8 @@ function gekkoBreedte(){ return 215*Math.cbrt(S.gewicht/45) * (isBaby()?1.05:1);
 function plek(){
   if(S.fase==='dag'){
     if(heeft('kurkbuis')) return {verstopt:true, x:732, y:600};
+    if(heeft('kokos')) return {verstopt:true, x:526, y:600};
+    if(heeft('lego')) return {verstopt:true, x:754, y:585};
     if(heeft('pothos')) return {pose:'rust', x:520, y:628, flip:false, rot:0};
     if(heeft('bladeren')) return {pose:'rust', x:630, y:636, flip:false, rot:0};
     return {pose:'rust', x:700, y:630, flip:false, rot:0};
@@ -213,6 +219,7 @@ function plek(){
 function render(){
   if(!S) return;
   const sc = $('#scene');
+  renderMeters(); renderActs();
   bepaalUitsnede();
   const nacht = S.fase==='avond';
   const donker = nacht ? 'filter:brightness(.42) saturate(.7) hue-rotate(8deg);' : '';
@@ -246,6 +253,7 @@ function render(){
   for(let i=0;i<S.eitjes;i++) h += `<div class="ei" style="left:${pctX(588+i*16)};top:${pctY(596)};${donker}"></div>`;
   h += `<img src="art/fr_bar.webp" style="left:${pctX(416)};top:${pctY(474)};width:${pctW(512)};${donker}" alt="">`;
   h += `<img src="art/fr_onder.webp" style="left:${pctX(412)};top:${pctY(644)};width:${pctW(520)};${donker}" alt="">`;
+  if(nacht && heeft('lamp')) h += `<div style="position:absolute;left:${pctX(380)};top:${pctY(40)};width:${pctW(200)};height:${pctY(200)};background:radial-gradient(circle,rgba(190,170,255,.45),transparent 65%);pointer-events:none"></div>`;
   h += `<div class="mist" id="mist"></div>`;
   h += `<div class="hint">${hint()}</div>`;
   sc.innerHTML = h;
@@ -310,7 +318,7 @@ function hint(){
     if(S.bakje && S.bakje.schimmel) return 'Het voer in het bakje is beschimmeld!';
     if(S.waterDag!==S.dag && heeft('waterbak')) return 'Het water is van gisteren. Ververs het even.';
     if(S.dag - (S.log[S.log.length-1].dag) >= 7) return `Al een week niet gewogen. Hoe zwaar is ${n} nu?`;
-    return (heeft('kurkbuis') ? `${n} slaapt in de kurkbuis.` : `${n} slaapt.`) + ' Niks te doen? Tik op ❓ en test wat je weet!';
+    return (heeft('kurkbuis') ? `${n} slaapt in de kurkbuis.` : heeft('kokos') ? `${n} slaapt in het kokoshuisje.` : heeft('lego') ? `${n} slaapt in het Lego-huisje.` : `${n} slaapt.`) + ' Niks te doen? Tik op ❓ en test wat je weet!';
   }
   if(!S.t.sproei) return `Het is avond. ${n} wordt wakker. Tijd om te sproeien!`;
   if(!S.bakje && !S.t.gevoerd && voerDag()) return `${n} heeft honger. Maak voer klaar!`;
@@ -422,7 +430,7 @@ function insecten(){
   teken();
 }
 function waterVerversen(){
-  if(!heeft('waterbak')) return dlg(`<h2>Geen waterbakje</h2>${expert('Je hebt nog geen waterbakje in het terrarium. Zet er eentje in via Inrichten.','bad')}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
+  if(!heeft('waterbak') && !heeft('waterdiep')) return dlg(`<h2>Geen waterbakje</h2>${expert('Je hebt nog geen waterbakje in het terrarium. Zet er eentje in via Inrichten.','bad')}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
   if(S.waterDag===S.dag) return toast('Het water is al vers.');
   S.waterDag = S.dag; save(); render(); toast('Vers water! 💧');
 }
@@ -462,9 +470,9 @@ function wegen(){
 }
 function bekijken(){
   const z = Object.keys(S.ziek);
-  const zichtbaar = S.fase==='avond' || !heeft('kurkbuis');
+  const zichtbaar = S.fase==='avond' || plek().verstopt !== true;
   let obs = [];
-  if(!zichtbaar) obs.push(`${esc(S.naam)} slaapt in de kurkbuis. Je ziet alleen een stukje staart.`);
+  if(!zichtbaar) obs.push(`${esc(S.naam)} slaapt in ${zijn()} schuilplek. Je ziet alleen een stukje staart.`);
   z.forEach(k => obs.push(ZIEKTES[k].teken + (S.ziek[k].beh?' (wordt behandeld)':'')));
   if(S.vervelBezig) obs.push('De huid ziet er grijs en dof uit: '+hij()+' gaat vervellen.');
   if(!S.staart) obs.push(`${esc(S.naam)} heeft geen staart meer. ${hij()==='zij'?'Ze':'Hij'} is wel gezond.`);
@@ -604,12 +612,15 @@ function nacht(){
   if(S.waterDag===S.dag) d += 14;
   if(S.bodem==='papier') d -= 5;
   if(heeft('pothos')||heeft('liaan')) d += 3;
+  if(heeft('kokos')) d += 2;
   if(S.tempDag>=28 && !S.t.hitteOk) d -= 15;
   S.vocht = clamp(S.vocht + d, 0, 100);
   S.droogNachten = S.vocht < 30 ? S.droogNachten+1 : 0;
   // stress
   let st = -12;
-  if(!heeft('kurkbuis') && !heeft('pothos') && !heeft('bladeren')) st += 9;
+  if(!schuil()) st += 9;
+  if(heeft('lamp')) st += 6;
+  if(heeft('cactus') && kans(.12)){ st += 15; verslag.push(`Au! ${n} heeft zich geprikt aan de cactus.`); }
   if(S.terrarium==='liggend') st += 5;
   if(S.terrarium==='klein' && S.gewicht>=20) st += 5;
   if(sp>3) st += 4;
@@ -620,7 +631,7 @@ function nacht(){
   }
   if(S.bakje && (S.bakje.dag < S.dag || S.bakje.gegeten)){ S.bakje.dag < S.dag && (S.bakje.schimmel = true); }
   if(S.bakje && S.bakje.gegeten && !S.bakje.teveel) S.bakje = null;
-  S.schoon = clamp(100 - S.poep.length*12 - (S.bakje&&S.bakje.schimmel?25:0) - Math.max(0,S.dag-S.grootSchoon-30)*2, 0, 100);
+  S.schoon = clamp(100 - S.poep.length*12 - (S.bakje&&S.bakje.schimmel?25:0) - Math.max(0,S.dag-S.grootSchoon-30)*2 - (heeft('lego') ? Math.max(0,S.dag-S.grootSchoon-7)*3 : 0), 0, 100);
   S.vies = (S.schoon<40) ? S.vies+1 : 0;
   // vervellen
   if(S.vervelBezig){
@@ -648,7 +659,11 @@ function nacht(){
   if(S.floppy>=8) nieuw('slapstaart');
   if(S.vies>=3 && S.stress>45) nieuw('mondrot');
   if(S.koud>=2) nieuw('long');
-  if(S.bodem==='zand' && S.dag>4 && kans(.12)) nieuw('verstopt');
+  if((S.bodem==='zand' || heeft('grind')) && S.dag>4 && kans(.12)) nieuw('verstopt');
+  if(heeft('warmtesteen') && kans(.15)) nieuw('brand');
+  S.dennen = heeft('dennenschors') ? (S.dennen||0)+1 : 0;
+  if(S.dennen >= 4) nieuw('geur');
+  if(heeft('waterdiep') && S.gewicht < 8 && kans(.15)){ S.stress = clamp(S.stress+20,0,100); verslag.push(`Oei! ${n} viel in de diepe waterbak en kon er bijna niet uit. Voor een baby is een ondiep bakje beter.`); }
   // eitjes
   if(S.sex==='vrouw' && isVolw()){
     if(++S.eiTimer >= 24){ S.eiTimer = 0;
@@ -660,7 +675,8 @@ function nacht(){
   const fixes = {
     droog: () => S.vocht>=60, mager: () => S.verzadigd>=80, vervel: () => (sp && heeft('legbak')) || (sp>=1 && S.luchtvocht>=60),
     rachitis: () => S.kalk>=50, slapstaart: () => S.floppy===0, mondrot: () => S.schoon>=70, long: () => S.koud===0,
-    legnood: () => heeft('legbak') && S.kalk>=45, verstopt: () => S.bodem!=='zand'
+    legnood: () => heeft('legbak') && S.kalk>=45, verstopt: () => S.bodem!=='zand' && !heeft('grind'),
+    brand: () => !heeft('warmtesteen'), geur: () => !heeft('dennenschors')
   };
   const zelf = ['droog','mager','vervel'];
   for(const k of Object.keys(S.ziek)){

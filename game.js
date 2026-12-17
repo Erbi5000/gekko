@@ -54,8 +54,12 @@ function initStart(){
   $('#bVerder').hidden = !s;
   $('#bVerder').onclick = () => { S = load(); show('sSpel'); render(); ochtendMelding(true); };
   $('#bNieuw').onclick = () => {
-    if(load() && !confirm('Weet je het zeker? Je huidige gekko is dan weg.')) return;
-    S = nieuweStaat(); stapTerrarium();
+    const begin = () => { S = nieuweStaat(); stapTerrarium(); };
+    if(!load()) return begin();
+    const oud = load();
+    dlg(`<h2>Opnieuw beginnen?</h2><p>Dan is ${esc(oud.naam||'je gekko')} weg. Dat kun je niet terugdraaien.</p>
+      <div class="row"><button class="btn ghost" id="bNee">Nee, terug</button><button class="btn alt" id="bJa">Ja, nieuwe gekko</button></div>`,
+      {onclick: e => { if(e.target.id==='bNee'){ $('#dlg').hidden = true; } if(e.target.id==='bJa') begin(); }});
   };
 }
 document.querySelectorAll('[data-fs]').forEach(b => b.onclick = fullscreen);

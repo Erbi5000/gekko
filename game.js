@@ -52,7 +52,7 @@ const heeft = id => !!S.items[id];
 function initStart(){
   const s = load();
   $('#bVerder').hidden = !s;
-  $('#bVerder').onclick = () => { S = load(); show('sSpel'); render(); ochtendMelding(true); };
+  $('#bVerder').onclick = () => { S = load(); show('sSpel'); const d = S.dagIdx; tick(); render(); if(d === S.dagIdx) ochtendMelding(true); };
   $('#bNieuw').onclick = () => {
     const begin = () => { S = nieuweStaat(); stapTerrarium(); };
     if(!load()) return begin();
@@ -160,9 +160,9 @@ function stapKies(){
        <div class="row"><button class="btn" id="bStart">Welkom thuis!</button></div>`;
     $('#bStart').onclick = () => {
       const n = $('#nm').value.trim(); if(!n){ $('#nm').focus(); toast('Bedenk eerst een naam!'); return; }
-      S.naam = n.slice(0,16); S.t = {}; save(); render();
+      S.naam = n.slice(0,16); S.t = {}; S.dagIdx = dagIndex(); if(!TEST && faseNu()==='avond') naarAvond(true); save(); render();
       dlg(`<h2>Welkom, ${esc(S.naam)}!</h2><p>${esc(S.naam)} weegt nu ${S.gewicht.toFixed(1)} gram. Dat is net zo zwaar als een paar paperclips.</p>
-        ${expert('Het is nu overdag. Een wimpergekko slaapt overdag. Als jij op <b>Het wordt avond</b> drukt, wordt '+esc(S.naam)+' wakker. Dan is het tijd om te sproeien en te voeren.')}
+        ${expert('Dit spel loopt op de echte klok. Overdag (7:00 tot 17:00) slaapt een wimpergekko. Vanaf 17:00 wordt '+esc(S.naam)+' wakker: tijd om te sproeien en te voeren. Kom elke dag even kijken, want als je niet komt, zorgt niemand voor '+(hij()==='zij'?'haar':'hem')+'!')}
         ${leer('nacht')}<div class="row"><button class="btn" onclick="sluit()">Oké!</button></div>`);
     };
   }});
@@ -254,8 +254,13 @@ function render(){
   $('#cNaam').textContent = S.naam ? `🦎 ${S.naam}` : 'Nieuw terrarium';
   $('#cDag').textContent = `Dag ${S.dag} · ${S.fase==='dag'?'☀️ overdag':'🌙 avond'}`;
   renderMeters(); renderActs();
-  $('#bVolgende').textContent = S.fase==='dag' ? '🌙  Het wordt avond' : `😴  Slapen gaan → dag ${S.dag+1}`;
-  $('#bVolgende').disabled = !S.naam;
+  if(TEST){
+    $('#bVolgende').textContent = S.fase==='dag' ? '🌙  Het wordt avond (test)' : `😴  Slapen gaan → dag ${S.dag+1} (test)`;
+    $('#bVolgende').disabled = !S.naam;
+  } else {
+    $('#bVolgende').textContent = S.fase==='dag' ? `☀️  Overdag. Om ${AVOND}:00 wordt het avond.` : `🌙  Avond. Morgen om ${OCHTEND}:00 begint dag ${S.dag+1}.`;
+    $('#bVolgende').disabled = true;
+  }
 }
 function bepaalUitsnede(){
   const box = document.querySelector('.scenebox'); if(!box) return;
@@ -534,17 +539,45 @@ function dierenarts(){
 }
 
 // ---------- tijd ----------
-function volgende(){
-  if(S.fase==='dag'){
-    S.fase = 'avond';
-    S.luchtvocht = clamp(S.luchtvocht - 4, 25, 97);
-    if(S.bakje && !S.bakje.schimmel) S.t.eetMoment = true;
+// Echte tijd: een speeldag loopt van 7:00 tot 7:00. Overdag 7:00-17:00, avond en nacht 17:00-7:00.
+const TEST = /[?&]test\b/.test(location.search);
+const AVOND = 17, OCHTEND = 7;
+function dagIndex(d = new Date()){ const x = new Date(d.getTime() - OCHTEND*3600e3); return Math.round(Date.UTC(x.getFullYear(), x.getMonth(), x.getDate())/864e5); }
+function faseNu(d = new Date()){ const h = d.getHours(); return (h>=OCHTEND && h<AVOND) ? 'dag' : 'avond'; }
+function naarAvond(stil){
+  S.fase = 'avond';
+  S.luchtvocht = clamp(S.luchtvocht - 4, 25, 97);
+  if(S.bakje && !S.bakje.schimmel) S.t.eetMoment = true;
+  if(stil) return;
+  save(); render();
+  if(!S.weetjes.temp && heeft('meter')) dlg(`<h2>Het is avond 🌙</h2><p>${esc(S.naam)} wordt wakker. Kijk eens op de meter: het is ${S.tempNacht} °C.</p>${leer('temp')}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
+}
+function volgende(){ // alleen in testmodus
+  if(S.fase==='dag') return naarAvond(false);
+  const v = nacht(); S.dagIdx = (S.dagIdx||dagIndex()) + 1; save(); render(); ochtendMelding(false, v);
+}
+function tick(){
+  if(!S || !S.naam || TEST) return;
+  if(S.dagIdx == null){ S.dagIdx = dagIndex(); S.fase = faseNu(); S.t = S.t || {}; }
+  const nu = dagIndex();
+  let dagen = 0, alles = [];
+  while(S.dagIdx < nu && dagen < 60){
+    if(S.fase==='dag') naarAvond(true);
+    alles.push(...nacht()); S.dagIdx++; dagen++;
+  }
+  if(dagen > 0 && S.dagIdx < nu) S.dagIdx = nu;
+  const f = faseNu();
+  if(dagen > 0){
+    if(f==='avond') naarAvond(true);
     save(); render();
-    if(!S.weetjes.temp && heeft('meter')) dlg(`<h2>Het wordt avond 🌙</h2><p>${esc(S.naam)} wordt wakker. Kijk eens op de meter: het is ${S.tempNacht} °C.</p>${leer('temp')}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
+    if($('#dlg').hidden || dagen > 1) ochtendMelding(false, [...new Set(alles)], dagen);
     return;
   }
-  nacht();
+  if(f==='avond' && S.fase==='dag'){ naarAvond(false); return; }
+  render();
 }
+setInterval(tick, 30000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) tick(); });
 function nacht(){
   const verslag = [];
   const n = esc(S.naam);
@@ -645,12 +678,21 @@ function nacht(){
   if(S.dag>3 && kans(.18)) S.event = kans(.5) ? 'hitte' : 'koud';
   if(S.event==='hitte'){ S.tempDag = 29; S.tempNacht = 25; }
   if(S.event==='koud'){ S.tempDag = 19; S.tempNacht = 15; }
-  save(); render();
-  ochtendMelding(false, verslag);
+  return verslag;
 }
-function ochtendMelding(hervat, verslag=[]){
+function ochtendMelding(hervat, verslag=[], dagen=1){
   if(hervat){ if(S.naam) toast(`Welkom terug bij ${S.naam}!`); return; }
-  let h = `<h2>Goedemorgen! Dag ${S.dag} ☀️</h2>`;
+  let h = `<h2>${S.fase==='dag'?'Goedemorgen!':'Hallo!'} Dag ${S.dag} ${S.fase==='dag'?'☀️':'🌙'}</h2>`;
+  if(dagen > 1) h += expert(`Je bent <b>${dagen} dagen</b> niet bij ${esc(S.naam)} geweest. In die tijd heeft niemand gesproeid, gevoerd of schoongemaakt. Kijk goed hoe het met ${hij()==='zij'?'haar':'hem'} gaat!`, 'bad');
+  if(dagen > 1){
+    const w = [];
+    if(S.verzadigd < 50) w.push(`${esc(S.naam)} heeft honger.`);
+    if(S.vocht < 50 || S.luchtvocht < 45) w.push('Het terrarium is erg droog. Er is al dagen niet gesproeid.');
+    if(S.waterDag < S.dag) w.push('Het water in het bakje is oud.');
+    if(S.bakje && S.bakje.schimmel) w.push('Het voer in het bakje is beschimmeld.');
+    if(S.poep.length) w.push(`Er ligt ${S.poep.length}x poep.`);
+    verslag = [...w, ...verslag];
+  }
   if(verslag.length) h += `<ul>${verslag.map(v=>'<li>'+v+'</li>').join('')}</ul>`;
   else h += `<p>${esc(S.naam)} heeft een rustige nacht gehad.</p>`;
   if(S._vervelWeetje){ h += leer('vervellen'); S._vervelWeetje=false; }

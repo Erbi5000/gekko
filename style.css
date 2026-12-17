@@ -15,6 +15,7 @@ h1,h2,h3{margin:0;font-weight:900;line-height:1.15}
 .btn.big{min-height:64px;font-size:24px;min-width:260px}
 .btn.wide{width:100%}
 .btn[disabled]{opacity:.45;pointer-events:none}
+#bVolgende[disabled]{opacity:1;background:var(--paper2);color:var(--ink);box-shadow:none;font-size:17px;min-height:46px}
 
 /* start */
 #sStart{align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#2f5a3c,#122017 70%)}

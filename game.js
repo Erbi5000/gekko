@@ -310,12 +310,12 @@ function hint(){
     if(S.bakje && S.bakje.schimmel) return 'Het voer in het bakje is beschimmeld!';
     if(S.waterDag!==S.dag && heeft('waterbak')) return 'Het water is van gisteren. Ververs het even.';
     if(S.dag - (S.log[S.log.length-1].dag) >= 7) return `Al een week niet gewogen. Hoe zwaar is ${n} nu?`;
-    return heeft('kurkbuis') ? `${n} slaapt in de kurkbuis. Overdag kun je schoonmaken en water verversen.` : `${n} slaapt. Overdag kun je schoonmaken en water verversen.`;
+    return (heeft('kurkbuis') ? `${n} slaapt in de kurkbuis.` : `${n} slaapt.`) + ' Niks te doen? Tik op ❓ en test wat je weet!';
   }
   if(!S.t.sproei) return `Het is avond. ${n} wordt wakker. Tijd om te sproeien!`;
   if(!S.bakje && !S.t.gevoerd && voerDag()) return `${n} heeft honger. Maak voer klaar!`;
   if(S.t.eetMoment) return `${n} likt aan het voer. Smakelijk!`;
-  return `${n} klimt rond en verkent het terrarium.`;
+  return `${n} klimt rond en verkent het terrarium. Tik op ❓ voor een uitdaging!`;
 }
 function voerDag(){ return isBaby() || S.gewicht < 20 || (S.dag - (S.laatsteVoer||0)) >= 2; }
 
@@ -323,6 +323,7 @@ function voerDag(){ return isBaby() || S.gewicht < 20 || (S.dag - (S.laatsteVoer
 $('#acts').addEventListener('click', e => { const b = e.target.closest('.act'); if(b) actie(b.dataset.a); });
 $('#bVolgende').onclick = volgende;
 $('#bBoek').onclick = () => boek('weetjes');
+$('#bVraag').onclick = () => uitdaging();
 $('#bMenu').onclick = () => dlg(`<h2>Menu</h2><div class="row"><button class="btn ghost" onclick="sluit();show('sStart');initStart()">Naar het beginscherm</button><button class="btn" onclick="sluit()">Verder spelen</button></div>`);
 $('#dlg').addEventListener('click', e => { if(e.target.id==='dlg') sluit(); });
 
@@ -733,14 +734,54 @@ function ochtendMelding(hervat, verslag=[], dagen=1){
   dlg(h + `<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
 }
 
+// ---------- weet jij het? ----------
+function uitdaging(){
+  const pot = VRAGEN.slice().sort(() => Math.random()-.5).slice(0,5);
+  let i = 0, goed = 0, beantwoord = false;
+  const toon = () => {
+    const q = pot[i]; beantwoord = false;
+    const opties = q.o.map((t,k)=>({t,k})).sort(() => Math.random()-.5);
+    dlg(`<h2>❓ Weet jij het?</h2><p class="small">Vraag ${i+1} van ${pot.length} · ${'⭐'.repeat(goed)}</p>
+      <p style="font-size:21px;font-weight:900">${q.v}</p><div class="choices">${opties.map(o=>`<button class="choice" data-k="${o.k}"><div><b>${o.t}</b></div></button>`).join('')}</div>
+      <div id="qUit"></div><div class="row"><button class="btn ghost" id="qStop">Stoppen</button><button class="btn" id="qVerder" hidden>${i+1<pot.length?'Volgende vraag':'Klaar!'}</button></div>`,
+      {onclick: e => {
+        if(e.target.id==='qStop') return sluit();
+        if(e.target.id==='qVerder'){ i++; return i<pot.length ? toon() : einde(); }
+        const c = e.target.closest('.choice'); if(!c || beantwoord) return;
+        beantwoord = true; const k = +c.dataset.k, ok = k===q.a;
+        if(ok) goed++;
+        document.querySelectorAll('.choice').forEach(b => { const kk=+b.dataset.k; if(kk===q.a) b.classList.add('sel'); else if(b===c) b.style.borderColor='var(--red)'; });
+        let uitleg = '';
+        if(q.w){ uitleg = WEETJES[q.w][1]; S.weetjes[q.w] = S.weetjes[q.w] || S.dag; }
+        if(q.r){ const r = REPTIELEN.find(x=>x.id===q.r); uitleg = r.naam+': '+r.tekst; }
+        $('#qUit').innerHTML = expert((ok?'<b>Goed zo!</b> ':'<b>Bijna!</b> Het goede antwoord is groen. ')+uitleg, ok?'good':'');
+        $('#qVerder').hidden = false; save();
+      }});
+  };
+  const einde = () => {
+    S.sterren = (S.sterren||0) + goed; save();
+    dlg(`<h2>${goed>=4?'Echte gekko-expert! 🏆':goed>=2?'Goed bezig! 👍':'Goed geprobeerd! 💪'}</h2>
+      <p style="font-size:40px;text-align:center;margin:8px 0">${'⭐'.repeat(goed)}${'☆'.repeat(pot.length-goed)}</p>
+      <p>Je had er ${goed} van de ${pot.length} goed. In totaal heb je ${S.sterren} sterren.</p>
+      <p class="small">De antwoorden staan ook in je expertboek.</p>
+      <div class="row"><button class="btn ghost" onclick="sluit()">Klaar</button><button class="btn" onclick="uitdaging()">Nog een keer</button></div>`);
+  };
+  toon();
+}
+
 // ---------- expertboek ----------
 function boek(tab){
-  const tabs = [['weetjes','Weetjes'],['groei','Groeilijn'],['spullen','Boodschappen'],['ouders','Voor papa en mama']];
+  const tabs = [['weetjes','Weetjes'],['reptielen','Andere reptielen'],['groei','Groeilijn'],['spullen','Boodschappen'],['ouders','Voor papa en mama']];
   let h = `<h2>📖 Gekko-expertboek</h2><div class="tabs">${tabs.map(([k,n])=>`<button class="${k===tab?'on':''}" data-t="${k}">${n}</button>`).join('')}</div>`;
   if(tab==='weetjes'){
     const ids = Object.keys(WEETJES), n = Object.keys(S.weetjes).length;
     h += `<p class="small">Je kent ${n} van de ${ids.length} weetjes. Speel verder om er meer te vinden!</p><div class="cards">`;
     ids.forEach(id => h += S.weetjes[id] ? `<div class="card"><b>${WEETJES[id][0]}</b>${WEETJES[id][1]}</div>` : `<div class="card locked">?</div>`);
+    h += `</div>`;
+  }
+  if(tab==='reptielen'){
+    h += `<p class="small">Wimpergekko's hebben veel familie. Welke vind jij het mooist?</p><div class="cards">`;
+    REPTIELEN.forEach(r => h += `<div class="card"><div style="text-align:center;font-size:40px;line-height:1.2">${r.em}</div><img src="art/r_${r.id}.webp" alt="" onload="this.previousElementSibling.remove()" onerror="this.remove()" style="width:100%;border-radius:8px;margin-bottom:4px"><b>${r.naam}</b><span class="small">📍 ${r.waar}</span><br>${r.tekst}</div>`);
     h += `</div>`;
   }
   if(tab==='groei') h += groeiSvg();
@@ -757,6 +798,7 @@ function boek(tab){
     h += `<div class="card" style="font-size:17px"><p>Ik heb <b>${esc(S.naam)}</b> ${S.dag} dagen verzorgd.</p>
       <p>Ik heb ${S.stats.sproei} keer gesproeid, ${S.stats.voer} keer voer gemaakt, ${S.stats.insect} keer insecten gegeven, ${S.stats.weeg} keer gewogen en ${S.stats.schoon} keer schoongemaakt.</p>
       <p>Ik ken <b>${n}</b> van de ${Object.keys(WEETJES).length} weetjes over wimpergekko's.</p>
+      <p>Bij Weet jij het? heb ik ${S.sterren||0} ⭐ verdiend.</p>
       <p>${S.stats.ziektes.length?'Ziektes die ik heb leren herkennen: <b>'+S.stats.ziektes.join(', ')+'</b>.':'Mijn gekko is nog niet ziek geweest.'}</p>
       <p>${esc(S.naam)} weegt nu ${S.gewicht.toFixed(1)} gram${S.sexBekend?' en is een '+(S.sex==='man'?'mannetje':'vrouwtje'):''}.</p></div>
       ${expert('Een echte wimpergekko kan 15 tot 20 jaar oud worden. Bespreek samen: wie zorgt er voor hem als je op vakantie gaat?')}`;

@@ -72,3 +72,48 @@ const ZIEKTES = {
   legnood: {naam:'Legnood',           teken:'Dikke buik, maar ze kan haar eitjes niet kwijt.', oorzaak:'Geen legbak of te weinig kalk.', help:'Legbak met vochtig mos en genoeg kalk. De dierenarts helpt.', ernst:45},
   verstopt:{naam:'Verstopping',       teken:'Hij poept niet en heeft een dikke buik.', oorzaak:'Hij heeft zand ingeslikt.', help:'Andere bodem (kokosgrond). De dierenarts helpt.', ernst:35}
 };
+
+// Andere gekko's en reptielen (expertboek). img wordt later toegevoegd; ontbreekt hij, dan tonen we de emoji.
+const REPTIELEN = [
+  {id:'wimper',   naam:'Wimpergekko',        em:'🦎', waar:'Nieuw-Caledonië (eilanden bij Australië)', tekst:'Klimt in bomen, actief in de nacht. Men dacht lang dat hij uitgestorven was, tot hij in 1994 werd teruggevonden.'},
+  {id:'luipaard', naam:'Luipaardgekko',      em:'🐆', waar:'Droge streken in Pakistan, Afghanistan en India', tekst:'Woont op de grond en kan niet tegen glas op lopen: hij heeft geen plakpootjes. Hij heeft wél oogleden en eet levende insecten. In zijn dikke staart bewaart hij vet als voorraad.'},
+  {id:'gargoyle', naam:'Gargoyle-gekko',     em:'🗿', waar:'Nieuw-Caledonië', tekst:'Familie van de wimpergekko, met bultjes op zijn kop als een stenen beeld. Bij hem groeit een verloren staart wel terug.'},
+  {id:'tokeh',    naam:'Tokeh',              em:'📣', waar:'Zuidoost-Azië', tekst:'Een grote gekko die luid "to-keh!" roept. Hij kan flink bijten en is niets voor beginners.'},
+  {id:'daggekko', naam:'Daggekko',           em:'💚', waar:'Madagaskar', tekst:'Felgroen en, anders dan de meeste gekko\'s, actief overdag. Hij heeft wel plakpootjes.'},
+  {id:'baard',    naam:'Baardagaam',         em:'🌵', waar:'Woestijnen van Australië', tekst:'Houdt van een hete zonplek onder een lamp. Eet insecten én groenten. Hij kan zijn "baard" opzetten en donker kleuren.'},
+  {id:'kameleon', naam:'Kameleon',           em:'🌈', waar:'Vooral Madagaskar en Afrika', tekst:'Kan zijn ogen los van elkaar laten draaien. Zijn tong schiet razendsnel uit en kan langer zijn dan zijn lijf. Van kleur veranderen doet hij vooral door stemming en temperatuur.'},
+  {id:'schildpad',naam:'Landschildpad',      em:'🐢', waar:'Onder andere rond de Middellandse Zee', tekst:'Kan heel oud worden, soms meer dan 50 jaar. Sommige soorten houden een winterslaap.'},
+  {id:'hazelworm',naam:'Hazelworm',          em:'🪱', waar:'Gewoon in Nederland!', tekst:'Lijkt op een slang, maar het is een hagedis zonder poten. Hij kan, net als andere hagedissen, zijn ogen dichtdoen.'},
+  {id:'adder',    naam:'Adder',              em:'🐍', waar:'Nederland (heide en venen)', tekst:'De enige giftige slang die in Nederland in het wild leeft. Laat hem met rust, dan doet hij niets.'}
+];
+
+// Vragen voor "Weet jij het?". a = het goede antwoord (index), w = weetje dat erbij hoort, r = reptiel.
+const VRAGEN = [
+  {v:'Wanneer is een wimpergekko actief?', o:['Overdag','\'s Avonds en \'s nachts','Alleen in de winter'], a:1, w:'nacht'},
+  {v:'Hoe maakt een wimpergekko zijn ogen schoon?', o:['Hij knippert met zijn oogleden','Hij likt ze met zijn tong','Hij wrijft met zijn pootje'], a:1, w:'oogleden'},
+  {v:'Wat gebeurt er als een wimpergekko zijn staart verliest?', o:['Hij groeit in een week terug','Hij groeit nooit meer terug','Hij groeit terug in een andere kleur'], a:1, w:'staart'},
+  {v:'Hoe drinkt een wimpergekko het liefst?', o:['Druppels van blaadjes likken','Uit een flesje','Hij drinkt nooit'], a:0, w:'sproeien'},
+  {v:'Welke temperatuur is overdag goed?', o:['15 tot 18 °C','22 tot 26 °C','30 tot 35 °C'], a:1, w:'temp'},
+  {v:'Hoeveel schepjes water doe je bij 1 schepje poedervoer?', o:['1','2','5'], a:1, w:'poeder'},
+  {v:'Waarom bestuif je insecten met kalk?', o:['Voor sterke botten','Zodat ze lekkerder ruiken','Zodat ze niet weglopen'], a:0, w:'kalk'},
+  {v:'Waarom is zand geen goede bodem?', o:['Het is te koud','De gekko kan het inslikken','Het is te duur'], a:1, w:'bodem'},
+  {v:'Hoe oud kan een wimpergekko worden?', o:['2 tot 3 jaar','15 tot 20 jaar','100 jaar'], a:1, w:'leeftijd'},
+  {v:'Hoe vaak weeg je je gekko?', o:['Elke week','Elk uur','Nooit'], a:0, w:'wegen'},
+  {v:'Mogen twee mannetjes samen in één terrarium?', o:['Ja, gezellig','Nee, ze gaan vechten','Alleen als ze broers zijn'], a:1, w:'solitair'},
+  {v:'Wat doe je met oud vel dat blijft zitten?', o:['Er voorzichtig aan trekken','Nooit aan trekken, wel vochtig houden','Eraf knippen'], a:1, w:'vervellen'},
+  {v:'Wat is het beste terrarium voor een wimpergekko?', o:['Hoog, want hij klimt','Plat en breed','Een glazen pot'], a:0, w:'terrarium'},
+  {v:'Hoe pak je een gekko het beste op?', o:['Snel van boven','Bij de staart','Laat hem op je hand lopen'], a:2, w:'hand'},
+  {v:'Wat doe je na het aanraken van een gekko?', o:['Handen wassen','Niks','Een snoepje eten'], a:0, w:'handen'},
+  {v:'Kan een vrouwtje zonder mannetje eitjes leggen?', o:['Ja, maar er komen geen baby\'s uit','Nee, nooit','Ja, en er komen baby\'s uit'], a:0, w:'eieren'},
+  {v:'Wat gebeurt er met voer dat te lang blijft staan?', o:['Het wordt lekkerder','Het gaat schimmelen','Het verdwijnt vanzelf'], a:1, w:'schimmel'},
+  {v:'Welke gekko heeft wél oogleden?', o:['Wimpergekko','Luipaardgekko','Tokeh'], a:1, r:'luipaard'},
+  {v:'Welke gekko kan niet tegen glas op lopen?', o:['Daggekko','Wimpergekko','Luipaardgekko'], a:2, r:'luipaard'},
+  {v:'Welke gekko is actief overdag?', o:['Daggekko','Wimpergekko','Tokeh'], a:0, r:'daggekko'},
+  {v:'Welke gekko roept zijn eigen naam?', o:['Tokeh','Gargoyle-gekko','Luipaardgekko'], a:0, r:'tokeh'},
+  {v:'De hazelworm lijkt op een slang. Wat is het echt?', o:['Een worm','Een hagedis zonder poten','Een vis'], a:1, r:'hazelworm'},
+  {v:'Welk reptiel kan zijn ogen los van elkaar laten draaien?', o:['Kameleon','Schildpad','Adder'], a:0, r:'kameleon'},
+  {v:'Waar komt de wimpergekko vandaan?', o:['Nederland','Nieuw-Caledonië','Zuid-Amerika'], a:1, r:'wimper'},
+  {v:'Wat dacht men lang over de wimpergekko, tot 1994?', o:['Dat hij kon vliegen','Dat hij uitgestorven was','Dat hij giftig was'], a:1, r:'wimper'},
+  {v:'Welk reptiel houdt van een hete zonplek onder een lamp?', o:['Baardagaam','Wimpergekko','Hazelworm'], a:0, r:'baard'},
+  {v:'Wat is de enige giftige slang in het wild in Nederland?', o:['Ringslang','Adder','Gladde slang'], a:1, r:'adder'}
+];

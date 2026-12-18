@@ -72,6 +72,8 @@ const WEETJES = {
   geur:      ['Geen dennenhout','Dennen- en cederhout geven geurige oliën af. Die kunnen de longen en zenuwen van reptielen beschadigen.'],
   donker:    ['\'s Nachts donker','Een nachtdier wil \'s nachts echt donker. Licht verstoort zijn ritme.'],
   afwas:     ['Bakje afwassen','Was het voerbakje na elke maaltijd af met heet water en spoel het goed na. Op een vies bakje groeien bacteriën en schimmel.'],
+  waterbak:  ['Waterbak afwassen','Ververs het water elke dag. Eens per week was je de bak af, want er groeit een glibberig laagje bacteriën in.'],
+  mosvers:   ['Vers mos','Nat mos gaat na een tijdje schimmelen. Ververs het ongeveer eens per maand.'],
   wennen:    ['Langzaam wennen','Een gekko moet aan jou wennen. Leg eerst een paar avonden je hand stil in het terrarium. Pas later laat je hem op je hand lopen.'],
   bijten:    ['Bijten','Een bange of hongerige gekko kan bijten. Dat doet bijna geen pijn. Wees rustig en was je handen na het voeren.'],
   lego:      ['Zelf bouwen','Je kunt zelf dingen voor je gekko bouwen. Kies wel spullen die je goed schoon kunt maken en die geen scherpe randjes hebben.']

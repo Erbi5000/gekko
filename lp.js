@@ -145,6 +145,7 @@ function hintLP(){
     if(S.waterDag!==S.dag && heeftWater()) return 'Het water is van gisteren. Ververs het even.';
     if(heeft('vochtig') && S.mos<30) return 'Het mos in de vochtige schuilplaats is droog.';
     if(S.bakVies && heeft('voerbak')) return 'De voerbak is vies. Even afwassen bij Schoonmaken?';
+    const sh = schoonHint(); if(sh) return sh;
     if(S.dag - (S.log[S.log.length-1].dag) >= 7) return `Al een week niet gewogen. Hoe zwaar is ${n} nu?`;
     const waar = heeft('grot') ? ' in de warme grot' : heeft('kurk') ? ' in de kurk' : heeft('lego') ? ' in het Lego-huisje' : heeft('kokos') ? ' in het kokoshuisje' : heeft('vochtig') ? ' in de vochtige schuilplaats' : '';
     return `${n} slaapt${waar}. Niks te doen? Tik op ❓ en test wat je weet!`;
@@ -154,6 +155,17 @@ function hintLP(){
   if(!S.t.insect && voerDag()) return `${n} is wakker en heeft honger. Geef insecten!`;
   if(heeft('vochtig') && S.mos<30) return 'Het mos in de vochtige schuilplaats is droog. Maak het nat.';
   return kijkHint() || `${n} loopt rond en verkent het terrarium. Tik op ❓ voor een uitdaging!`;
+}
+
+// ---------- schoonmaken van spullen (beide soorten) ----------
+// Dagen sinds iets schoon is gemaakt. Een grote schoonmaak telt ook.
+function sinds(k){ return S.dag - Math.max(S[k]||1, S.grootSchoon||1); }
+const mosItem = () => isLP() ? 'vochtig' : 'legbak';
+function schoonHint(){
+  if(heeftWater() && sinds('waterSchoon')>=7) return 'Er zit een glibberig laagje in de waterbak. Even afwassen?';
+  if(heeft('lego') && sinds('legoSchoon')>=7) return 'Er zit vuil in de randjes van het Lego-huisje. Even afwassen?';
+  if(heeft(mosItem()) && sinds('mosSchoon')>30) return 'Het mos ruikt muf. Tijd voor vers mos!';
+  return '';
 }
 
 // ---------- verzorgen ----------
@@ -264,7 +276,7 @@ function nachtLP(){
   if(S.t.nat) st += 4;
   S.stress = clamp(S.stress + st, 0, 100);
   if(ins && (ins.soort==='meelwormen' || ins.soort==='wasmot') && heeft('voerbak')) S.bakVies = true;
-  S.viesN = S.t.viesGevoerd ? (S.viesN||0)+1 : Math.max(0,(S.viesN||0)-1);
+  S.viesN = (S.t.viesGevoerd || (heeftWater() && sinds('waterSchoon')>=10)) ? (S.viesN||0)+1 : Math.max(0,(S.viesN||0)-1);
   // krekels die over zijn
   if(ins && ins.over){
     if(kans(.35)) S._krekelBeet = true;
@@ -272,7 +284,7 @@ function nachtLP(){
   }
   // poep: altijd in dezelfde hoek
   if(gegeten && !S.ziek.verstopt && kans(.7) && S.poep.length<6) S.poep.push([rnd(704,738), rnd(893,904)]);
-  S.schoon = clamp(100 - S.poep.length*12 - Math.max(0,S.dag-S.grootSchoon-30)*2 - (heeft('lego') ? Math.max(0,S.dag-S.grootSchoon-7)*3 : 0), 0, 100);
+  S.schoon = clamp(100 - S.poep.length*12 - Math.max(0,S.dag-S.grootSchoon-30)*2 - (heeft('lego') ? Math.max(0,sinds('legoSchoon')-7)*3 : 0) - (heeft(mosItem()) && sinds('mosSchoon')>30 ? 15 : 0), 0, 100);
   S.vies = (S.schoon<40) ? S.vies+1 : 0;
   // vervellen
   if(S.vervelBezig){

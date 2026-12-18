@@ -465,6 +465,7 @@ function hint(){
     if(S.poep.length) return 'Er ligt poep. Even opruimen?';
     if(S.bakje && S.bakje.schimmel) return 'Het voer in het bakje is beschimmeld!';
     if(S.bakVies && !S.bakje) return 'Het voerbakje is vies. Even afwassen bij Schoonmaken?';
+    const sh = schoonHint(); if(sh) return sh;
     if(S.waterDag!==S.dag && heeft('waterbak')) return 'Het water is van gisteren. Ververs het even.';
     if(S.dag - (S.log[S.log.length-1].dag) >= 7) return `Al een week niet gewogen. Hoe zwaar is ${n} nu?`;
     return (heeft('kurkbuis') ? `${n} slaapt in de kurkbuis.` : heeft('kokos') ? `${n} slaapt in het kokoshuisje.` : heeft('lego') ? `${n} slaapt in het Lego-huisje.` : `${n} slaapt.`) + ' Niks te doen? Tik op ❓ en test wat je weet!';
@@ -585,7 +586,9 @@ function insecten(){
 function waterVerversen(){
   if(!heeftWater()) return dlg(`<h2>Geen waterbakje</h2>${expert('Je hebt nog geen waterbakje in het terrarium. Zet er eentje in via Inrichten.','bad')}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
   if(S.waterDag===S.dag) return toast('Het water is al vers.');
-  S.waterDag = S.dag; save(); render(); toast('Vers water! 💧');
+  S.waterDag = S.dag; save(); render();
+  if(sinds('waterSchoon')>=7) toast('Vers water! Maar er zit een glibberig laagje in de bak. Was hem af bij Schoonmaken.');
+  else toast('Vers water! 💧');
 }
 function schoonmaken(){
   const b = S.bakje, oud = b && (b.schimmel || b.dag < S.dag);
@@ -595,6 +598,9 @@ function schoonmaken(){
   if(S.t.insect && S.t.insect.over && !jaagt()) h += `<button class="choice" data-k="krekel"><div class="em">🦗</div><div><b>Overgebleven krekel weghalen</b><span>Er loopt er nog een rond</span></div></button>`;
   if(!isLP() || heeft('voerbak')) h += `<button class="choice" data-k="bakje" ${b||S.bakVies?'':'disabled style="opacity:.5"'}><div class="em">🍽️</div><div><b>Voerbakje leegmaken en afwassen</b><span>${b ? (oud?'Er zit oud voer in':'Er zit nog vers voer in') : S.bakVies ? 'Het bakje is vies van de vorige keer' : 'Het bakje is schoon'}</span></div></button>`;
   if(S.eitjes) h += `<button class="choice" data-k="ei"><div class="em">🥚</div><div><b>Eitjes weghalen</b><span>${S.eitjes} eitjes in de ${isLP()?'vochtige schuilplaats':'legbak'}</span></div></button>`;
+  if(heeftWater()){ const d = sinds('waterSchoon'); h += `<button class="choice" data-k="water"><div class="em">🥣</div><div><b>Waterbak afwassen</b><span>${d>=7?'Er zit een glibberig laagje in! ('+d+' dagen)':'Laatste keer '+d+' dagen geleden'}</span></div></button>`; }
+  if(heeft(mosItem())){ const d = sinds('mosSchoon'); h += `<button class="choice" data-k="mos"><div class="em">🌿</div><div><b>Mos verversen</b><span>${d>30?'Het mos ruikt muf en schimmelt!':'Laatste keer '+d+' dagen geleden'}</span></div></button>`; }
+  if(heeft('lego')){ const d = sinds('legoSchoon'); h += `<button class="choice" data-k="lego"><div class="em">🧱</div><div><b>Lego-huisje afwassen</b><span>${d>=7?'Er zit vuil in de randjes! ('+d+' dagen)':'Laatste keer '+d+' dagen geleden'}</span></div></button>`; }
   h += `<button class="choice" data-k="groot"><div class="em">🧽</div><div><b>Grote schoonmaak</b><span>${dagenGroot>=30?'Het is tijd: al '+dagenGroot+' dagen geleden!':'Laatste keer '+dagenGroot+' dagen geleden'}</span></div></button>`;
   h += `</div><div id="sUit"></div><div class="row"><button class="btn" onclick="sluit()">Klaar</button></div>`;
   dlg(h, {onclick: e => {
@@ -608,7 +614,13 @@ function schoonmaken(){
     }
     if(k==='krekel'){ S.t.insect.over = false; uit = expert('Goed zo! Een krekel die blijft rondlopen kan \'s nachts aan een slapende gekko knabbelen.','good') + leer('krekels'); }
     if(k==='ei'){ S.eitjes = 0; uit = expert('De eitjes zijn weg. Er zat geen baby in, want er is geen mannetje.','good') + leer('eieren'); }
-    if(k==='groot'){ S.grootSchoon = S.dag; S.poep = []; S.schoon = 100; S.t.schoon = true; S.stress = clamp(S.stress+6,0,100); S.stats.schoon++;
+    if(k==='water'){ const d = sinds('waterSchoon'); S.waterSchoon = S.dag; S.waterDag = S.dag; S.t.schoon = true;
+      uit = expert(d>=7 ? 'Goed zo! Het glibberige laagje is weg. Dat zijn bacteriën. Ververs het water elke dag en was de bak elke week af.' : 'De waterbak is schoon en er zit vers water in.', 'good') + leer('waterbak'); }
+    if(k==='mos'){ const d = sinds('mosSchoon'); S.mosSchoon = S.dag; S.mos = 100; S.t.schoon = true;
+      uit = expert(d>30 ? 'Goed zo! Het oude mos was gaan schimmelen. Nu ligt er vers, nat mos.' : 'Vers mos erin. Dat hoeft maar ongeveer eens per maand.', d>30?'good':'') + leer('mosvers'); }
+    if(k==='lego'){ const d = sinds('legoSchoon'); S.legoSchoon = S.dag; S.t.schoon = true;
+      uit = expert(d>=7 ? 'Goed zo! Met een oud tandenborsteltje en heet water haal je het vuil uit de randjes. Dit moet elke week.' : 'Het Lego-huisje is weer schoon.', 'good') + leer('lego'); }
+    if(k==='groot'){ S.grootSchoon = S.dag; S.waterSchoon = S.dag; S.legoSchoon = S.dag; S.mosSchoon = S.dag; S.poep = []; S.schoon = 100; S.t.schoon = true; S.stress = clamp(S.stress+6,0,100); S.stats.schoon++;
       uit = expert(dagenGroot>=30?'Alles blinkt weer! Een grote schoonmaak geeft wel even wat onrust.':'Alles is schoon. Dit hoeft maar eens per maand, want het geeft onrust.', dagenGroot>=30?'good':''); }
     uit += leer('handen');
     c.disabled = true; c.style.opacity = .5; $('#sUit').innerHTML = uit; save(); render();
@@ -777,10 +789,10 @@ function nacht(){
     S.poep.push([rnd(460,880), rnd(598,640)]);
   }
   if(S.bakje) S.bakVies = true;
-  S.viesN = S.t.viesGevoerd ? (S.viesN||0)+1 : Math.max(0,(S.viesN||0)-1);
+  S.viesN = (S.t.viesGevoerd || (heeftWater() && sinds('waterSchoon')>=10)) ? (S.viesN||0)+1 : Math.max(0,(S.viesN||0)-1);
   if(S.bakje && (S.bakje.dag < S.dag || S.bakje.gegeten)){ S.bakje.dag < S.dag && (S.bakje.schimmel = true); }
   if(S.bakje && S.bakje.gegeten && !S.bakje.teveel) S.bakje = null;
-  S.schoon = clamp(100 - S.poep.length*12 - (S.bakje&&S.bakje.schimmel?25:0) - Math.max(0,S.dag-S.grootSchoon-30)*2 - (heeft('lego') ? Math.max(0,S.dag-S.grootSchoon-7)*3 : 0), 0, 100);
+  S.schoon = clamp(100 - S.poep.length*12 - (S.bakje&&S.bakje.schimmel?25:0) - Math.max(0,S.dag-S.grootSchoon-30)*2 - (heeft('lego') ? Math.max(0,sinds('legoSchoon')-7)*3 : 0) - (heeft(mosItem()) && sinds('mosSchoon')>30 ? 15 : 0), 0, 100);
   S.vies = (S.schoon<40) ? S.vies+1 : 0;
   // vervellen
   if(S.vervelBezig){

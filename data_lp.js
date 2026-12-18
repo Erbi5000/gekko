@@ -80,6 +80,8 @@ const WEETJES_LP = {
   lp_donker:    ['\'s Nachts donker','Een gekko wil \'s nachts het donker. Een lampje verstoort zijn ritme.'],
   lp_lego:      ['Zelf bouwen','Je kunt zelf dingen voor je gekko bouwen. Kies spullen die je goed schoon kunt maken en die geen scherpe randjes hebben.'],
   lp_afwas:     ['Voerbak afwassen','Zat er voer in de voerbak? Was hem dan af met heet water en spoel goed na. Op een vies bakje groeien bacteriën.'],
+  lp_waterbak:  ['Waterbak afwassen','Ververs het water elke dag. Eens per week was je de bak af, want er groeit een glibberig laagje bacteriën in.'],
+  lp_mosvers:   ['Vers mos','Nat mos gaat na een tijdje schimmelen. Ververs het mos in de vochtige schuilplaats ongeveer eens per maand.'],
   lp_wennen:    ['Langzaam wennen','Een gekko moet aan jou wennen. Leg eerst een paar avonden je hand stil in het terrarium. Hij likt dan aan je vinger om je te ruiken.'],
   lp_bijten:    ['Bijten','Een bange of hongerige gekko kan bijten. Dat doet bijna geen pijn. Wees rustig en was je handen na het voeren.'],
   lp_wegen:     ['Elke week wegen','Zo zie je of hij goed groeit. Valt hij af, of wordt zijn staart dunner, dan is er misschien iets mis.']

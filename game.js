@@ -512,7 +512,21 @@ $('#acts').addEventListener('click', e => { const b = e.target.closest('.act'); 
 $('#bVolgende').onclick = volgende;
 $('#bBoek').onclick = () => boek('weetjes');
 $('#bVraag').onclick = () => uitdaging();
-$('#bMenu').onclick = () => dlg(`<h2>Menu</h2><div class="row"><button class="btn ghost" onclick="sluit();show('sStart');initStart()">Naar het beginscherm</button><button class="btn" onclick="sluit()">Verder spelen</button></div>`);
+$('#bMenu').onclick = () => dlg(`<h2>Menu</h2><div class="row"><button class="btn ghost" onclick="naamWijzigen()">✏️ Naam veranderen</button></div><div class="row"><button class="btn ghost" onclick="sluit();show('sStart');initStart()">Naar het beginscherm</button><button class="btn" onclick="sluit()">Verder spelen</button></div>`);
+function naamWijzigen(){
+  if(!S || !S.naam) return;
+  dlg(`<h2>Naam veranderen ✏️</h2><p>Hoe moet je ${D.gen?D.naam:'gekko'} voortaan heten?</p>
+    <input class="namein" id="nm2" maxlength="16" value="${esc(S.naam)}" autocomplete="off" enterkeyhint="done">
+    <div class="row"><button class="btn ghost" onclick="sluit()">Laat maar</button><button class="btn" id="bNm2">Opslaan</button></div>`);
+  const inp = $('#nm2'), ok = () => {
+    const n = inp.value.trim(); if(!n){ inp.focus(); toast('Bedenk eerst een naam!'); return; }
+    const oud = S.naam; S.naam = n; save(); sluit(); render();
+    if(n !== oud) toast(`${oud} heet nu ${n}!`);
+  };
+  inp.addEventListener('keydown', ev => { if(ev.key==='Enter' || ev.keyCode===13){ ev.preventDefault(); inp.blur(); ok(); } });
+  $('#bNm2').onclick = ok;
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
+}
 $('#dlg').addEventListener('click', e => { if(e.target.id==='dlg' && S && S.naam) sluit(); });
 
 function actie(a){

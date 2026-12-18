@@ -79,6 +79,7 @@ const WEETJES_LP = {
   lp_geur:      ['Geen dennenhout','Dennen- en cederhout geven geurige oliën af. Die zijn slecht voor reptielen.'],
   lp_donker:    ['\'s Nachts donker','Een gekko wil \'s nachts het donker. Een lampje verstoort zijn ritme.'],
   lp_lego:      ['Zelf bouwen','Je kunt zelf dingen voor je gekko bouwen. Kies spullen die je goed schoon kunt maken en die geen scherpe randjes hebben.'],
+  lp_afwas:     ['Voerbak afwassen','Zat er voer in de voerbak? Was hem dan af met heet water en spoel goed na. Op een vies bakje groeien bacteriën.'],
   lp_wennen:    ['Langzaam wennen','Een gekko moet aan jou wennen. Leg eerst een paar avonden je hand stil in het terrarium. Hij likt dan aan je vinger om je te ruiken.'],
   lp_bijten:    ['Bijten','Een bange of hongerige gekko kan bijten. Dat doet bijna geen pijn. Wees rustig en was je handen na het voeren.'],
   lp_wegen:     ['Elke week wegen','Zo zie je of hij goed groeit. Valt hij af, of wordt zijn staart dunner, dan is er misschien iets mis.']
@@ -95,6 +96,7 @@ const ZIEKTES_LP = {
   verstopt:{naam:'Verstopping',         teken:'Hij poept niet en heeft een dikke buik.', oorzaak:'Hij heeft zand of steentjes ingeslikt.', help:'Geen los kalkzand of grind. Tegels, papier of zand-aarde zijn beter. De dierenarts helpt.', ernst:35},
   brand:   {naam:'Brandwond',           teken:'Een rode, kale plek op zijn buik.', oorzaak:'Hij lag op de warmtesteen.', help:'Warmtesteen eruit, een warmtelamp erboven. De dierenarts verzorgt de wond.', ernst:35},
   geur:    {naam:'Last van geurstoffen',teken:'Hij is sloom en ademt moeilijk.', oorzaak:'Dennenschors geeft geurige oliën af.', help:'Dennenschors eruit.', ernst:30},
+  darm:    {naam:'Buikpijn en dunne poep', teken:'Dunne, vieze poep en hij eet minder.', oorzaak:'Bacteriën uit een vieze voerbak.', help:'De voerbak na elke maaltijd afwassen met heet water.', ernst:25},
   krekel:  {naam:'Krekelbeetjes',       teken:'Kleine wondjes op zijn rug en staart.', oorzaak:'Er liepen \'s nachts nog krekels rond.', help:'Krekels die over zijn weghalen. De wondjes genezen vanzelf.', ernst:10},
   dik:     {naam:'Te dik',              teken:'Een heel dikke buik en vetbultjes onder zijn oksels.', oorzaak:'Te vaak gevoerd, of te veel wasmotlarven.', help:'Een volwassen gekko maar 2 tot 3 keer per week voeren. Wasmotlarven alleen als snoepje.', ernst:20}
 };

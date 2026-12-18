@@ -144,6 +144,7 @@ function hintLP(){
     if(S.poep.length) return 'Er ligt poep in de poephoek. Even opruimen?';
     if(S.waterDag!==S.dag && heeftWater()) return 'Het water is van gisteren. Ververs het even.';
     if(heeft('vochtig') && S.mos<30) return 'Het mos in de vochtige schuilplaats is droog.';
+    if(S.bakVies && heeft('voerbak')) return 'De voerbak is vies. Even afwassen bij Schoonmaken?';
     if(S.dag - (S.log[S.log.length-1].dag) >= 7) return `Al een week niet gewogen. Hoe zwaar is ${n} nu?`;
     const waar = heeft('grot') ? ' in de warme grot' : heeft('kurk') ? ' in de kurk' : heeft('lego') ? ' in het Lego-huisje' : heeft('kokos') ? ' in het kokoshuisje' : heeft('vochtig') ? ' in de vochtige schuilplaats' : '';
     return `${n} slaapt${waar}. Niks te doen? Tik op ❓ en test wat je weet!`;
@@ -199,6 +200,8 @@ function insectenLP(){
       if(c && c.id==='kalkB'){ kalk = !kalk; teken(); return; }
       if(e.target.id==='bGeef'){
         const avond = S.fase==='avond';
+        const inBak = (soort==='meelwormen' || soort==='wasmot') && heeft('voerbak');
+        if(inBak && S.bakVies) S.t.viesGevoerd = true;
         S.t.insect = {soort, kalk, extra:!vd, tijd: avond ? Date.now() : 0, over: soort==='krekels' && kans(.4)};
         S.t.gevoerd = true; S.w.insecten++; S.stats.insect++;
         if(soort==='wasmot') S.w.wasmot = (S.w.wasmot||0)+1;
@@ -211,6 +214,7 @@ function insectenLP(){
         if(soort==='wasmot') txt += (S.w.wasmot>1 ? expert('Al '+S.w.wasmot+' keer wasmotlarven deze week. Dat is te vet!','bad') : '') + leer('wasmot');
         if(soort==='meelwormen' && !heeft('voerbak')) txt += expert('Zonder gladde voerbak kruipen de meelwormen de bodem in. '+esc(S.naam)+' vindt er maar een paar.','bad') + leer('meelworm');
         if(soort==='krekels') txt += leer('krekels');
+        if(S.t.viesGevoerd) txt += expert('Let op: de voerbak was nog vies van de vorige keer. Was hem eerst af, anders groeien er bacteriën.','bad');
         txt += leer('insecten') || leer('jagen') || leer('kalk');
         save(); render();
         dlg(`<h2>Insecten</h2>${txt}<div class="row"><button class="btn" id="bKijk">${avond?'Kijken!':'Oké'}</button></div>`,
@@ -259,6 +263,8 @@ function nachtLP(){
   if(S.terrarium==='klein' && S.gewicht>=D.kleinMax) st += 5;
   if(S.t.nat) st += 4;
   S.stress = clamp(S.stress + st, 0, 100);
+  if(ins && (ins.soort==='meelwormen' || ins.soort==='wasmot') && heeft('voerbak')) S.bakVies = true;
+  S.viesN = S.t.viesGevoerd ? (S.viesN||0)+1 : Math.max(0,(S.viesN||0)-1);
   // krekels die over zijn
   if(ins && ins.over){
     if(kans(.35)) S._krekelBeet = true;
@@ -297,6 +303,7 @@ function nachtLP(){
   if(S.dennen >= 4) nieuw('geur');
   if(S._krekelBeet){ S._krekelBeet = false; nieuw('krekel'); }
   if(S.vet >= 7) nieuw('dik');
+  if((S.viesN||0)>=3) nieuw('darm');
   if(heeft('waterdiep') && isBaby() && kans(.15)){ S.stress = clamp(S.stress+20,0,100); verslag.push(`Oei! ${n} viel in de diepe waterbak en kon er bijna niet uit. Voor een baby is een ondiepe bak beter.`); }
   // eitjes
   if(S.sex==='vrouw' && isVolw()){
@@ -310,9 +317,9 @@ function nachtLP(){
     droog: () => S.dorst===0, mager: () => S.verzadigd>=80, vervel: () => heeft('vochtig') && S.mos>=30,
     rachitis: () => S.kalk>=50, mondrot: () => S.schoon>=70, long: () => S.kou===0 && S.natN===0 && S.koud===0,
     legnood: () => heeft('vochtig') && S.kalk>=45, verstopt: () => S.bodem!=='kalkzand' && !heeft('grind'),
-    brand: () => !heeft('warmtesteen'), geur: () => !heeft('dennenschors'), krekel: () => true, dik: () => S.vet < 2
+    brand: () => !heeft('warmtesteen'), geur: () => !heeft('dennenschors'), krekel: () => true, dik: () => S.vet < 2, darm: () => !S.viesN
   };
-  const zelf = ['droog','mager','vervel','krekel','dik'];
+  const zelf = ['droog','mager','vervel','krekel','dik','darm'];
   for(const k of Object.keys(S.ziek)){
     const z = S.ziek[k];
     if(!fixes[k]){ delete S.ziek[k]; continue; }

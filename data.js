@@ -71,6 +71,7 @@ const WEETJES = {
   warmte:    ['Geen warmtesteen','Een warmtesteen wordt ongelijk heet en kan brandwonden geven. Wimpergekko\'s komen uit een koel bergbos en hebben geen extra warmte nodig.'],
   geur:      ['Geen dennenhout','Dennen- en cederhout geven geurige oliën af. Die kunnen de longen en zenuwen van reptielen beschadigen.'],
   donker:    ['\'s Nachts donker','Een nachtdier wil \'s nachts echt donker. Licht verstoort zijn ritme.'],
+  afwas:     ['Bakje afwassen','Was het voerbakje na elke maaltijd af met heet water en spoel het goed na. Op een vies bakje groeien bacteriën en schimmel.'],
   wennen:    ['Langzaam wennen','Een gekko moet aan jou wennen. Leg eerst een paar avonden je hand stil in het terrarium. Pas later laat je hem op je hand lopen.'],
   bijten:    ['Bijten','Een bange of hongerige gekko kan bijten. Dat doet bijna geen pijn. Wees rustig en was je handen na het voeren.'],
   lego:      ['Zelf bouwen','Je kunt zelf dingen voor je gekko bouwen. Kies wel spullen die je goed schoon kunt maken en die geen scherpe randjes hebben.']
@@ -87,6 +88,7 @@ const ZIEKTES = {
   legnood: {naam:'Legnood',           teken:'Dikke buik, maar ze kan haar eitjes niet kwijt.', oorzaak:'Geen legbak of te weinig kalk.', help:'Legbak met vochtig mos en genoeg kalk. De dierenarts helpt.', ernst:45},
   verstopt:{naam:'Verstopping',       teken:'Hij poept niet en heeft een dikke buik.', oorzaak:'Hij heeft zand of steentjes ingeslikt.', help:'Geen zand of grind, maar kokosgrond. De dierenarts helpt.', ernst:35},
   brand:   {naam:'Brandwond',         teken:'Een rode, kale plek op zijn buik.', oorzaak:'Hij lag op de warmtesteen.', help:'Warmtesteen eruit. De dierenarts verzorgt de wond.', ernst:35},
+  darm:    {naam:'Buikpijn en dunne poep', teken:'Dunne, vieze poep en hij eet minder.', oorzaak:'Bacteriën uit een vies voerbakje.', help:'Het voerbakje na elke maaltijd afwassen met heet water.', ernst:25},
   geur:    {naam:'Last van geurstoffen', teken:'Hij is sloom en ademt moeilijk.', oorzaak:'Dennenschors geeft geurige oliën af.', help:'Dennenschors eruit, en kurk of kokos gebruiken.', ernst:30}
 };
 

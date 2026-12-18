@@ -188,6 +188,11 @@ function grenzen(id){
   if(i.y + h > 560) return [420, 920-i.w, i.y, i.y];       // op de bodem: alleen opzij
   return [420, 920-i.w, 60, 560-h];                         // aan de wand of in de lucht
 }
+function verplaatsStop(){
+  verplaats = false; const bar = $('#verplBar'); if(bar) bar.remove();
+  const sc = $('#scene'); sc.onpointerdown = sc.onpointermove = sc.onpointerup = sc.onpointercancel = null;
+  if(S) save(); render();
+}
 function verplaatsStart(eerste){
   verplaats = true; S.pos = S.pos || {};
   $('#dlg').hidden = true; render();
@@ -196,7 +201,7 @@ function verplaatsStart(eerste){
   bar.innerHTML = `<span>✋ Sleep de spullen naar een andere plek.</span><button class="btn" id="bVerplKlaar">Klaar</button>`;
   document.querySelector('.scenebox').appendChild(bar);
   $('#bVerplKlaar').onclick = () => {
-    verplaats = false; bar.remove(); save(); render();
+    verplaatsStop();
     stapInrichten(eerste);
     const w = verplaatsCheck(); if(w) $('#uitleg').innerHTML = w;
   };

@@ -200,9 +200,10 @@ function stapSoort(){
 function stapTerrarium(){
   let h = `<h2>Stap 1: Welk terrarium?</h2><p>Je gekko woont hier misschien wel 15 jaar. Kies goed!</p><div class="choices">`;
   for(const [k,t] of Object.entries(D.TERRARIA)) h += `<button class="choice" data-k="${k}"><div class="em">${t.em}</div><div><b>${t.naam}</b></div></button>`;
-  h += `</div><div id="uitleg"></div><div class="row">${['wimper','luipaard'].some(k => (load(k)||{}).naam) ? '' : '<button class="btn ghost" id="bSoort">Terug: andere gekko</button>'}</div>`;
+  h += `</div><div id="uitleg"></div><div class="row"><button class="btn ghost" id="bStop">Stoppen</button>${['wimper','luipaard'].some(k => (load(k)||{}).naam) ? '' : '<button class="btn ghost" id="bSoort">Terug: andere gekko</button>'}</div>`;
   dlg(h, {onclick: e => {
     if(e.target.id==='bSoort') return stapSoort();
+    if(e.target.id==='bStop'){ if(!S.naam) try{ localStorage.removeItem(keyVan(S.soort)); }catch(_){} $('#dlg').hidden = true; show('sStart'); initStart(); return; }
     const b = e.target.closest('.choice'); if(!b) return;
     const k = b.dataset.k, t = D.TERRARIA[k]; S.terrarium = k;
     document.querySelectorAll('.choice').forEach(c=>c.classList.toggle('sel', c===b));
@@ -226,6 +227,8 @@ function stapBodem(){
   }});
 }
 function stapInrichten(eerste){
+  eerste = eerste || !S.naam;   // nog geen gekko: na Klaar volgt altijd het kiezen
+  if(verplaats) verplaatsStop();
   let h = `<h2>${eerste?'Stap 3: ':''}Terrarium inrichten</h2><p class="small">Tik op iets om het erin te zetten of eruit te halen.</p><div class="grid3">`;
   for(const id of D.ITEM_VOLGORDE){ const it = D.ITEMS[id];
     h += `<button class="item ${heeft(id)?'on':''}" data-id="${id}"><img src="${it.img}" alt=""><span>${it.naam}</span><span class="v">${heeft(id)?'✓ erin':''}</span></button>`; }
@@ -285,6 +288,8 @@ function klaarInrichten(eerste){
   if(mist.length && !S._mistGezegd){
     S._mistGezegd = true;
     $('#uitleg').innerHTML = expert('Hmm, ik mis nog: <b>'+mist.join(', ')+'</b>. Je mag ook zo verder, maar je gekko merkt het wel.','bad');
+    $('#bKlaar').textContent = 'Toch verder';
+    $('#uitleg').scrollIntoView({behavior:'smooth', block:'center'});
     return;
   }
   S._mistGezegd = false; save();
@@ -487,7 +492,7 @@ $('#bVolgende').onclick = volgende;
 $('#bBoek').onclick = () => boek('weetjes');
 $('#bVraag').onclick = () => uitdaging();
 $('#bMenu').onclick = () => dlg(`<h2>Menu</h2><div class="row"><button class="btn ghost" onclick="sluit();show('sStart');initStart()">Naar het beginscherm</button><button class="btn" onclick="sluit()">Verder spelen</button></div>`);
-$('#dlg').addEventListener('click', e => { if(e.target.id==='dlg') sluit(); });
+$('#dlg').addEventListener('click', e => { if(e.target.id==='dlg' && S && S.naam) sluit(); });
 
 function actie(a){
   if(!S.naam && a!=='inricht') return;

@@ -42,6 +42,7 @@ const BODEMS = {
 };
 
 const WEETJES = {
+  kamer:['Waar staat het terrarium?','Reptielen maken zelf geen warmte. Ze zijn zo warm als hun omgeving. Een slaapkamer die niet gestookt wordt, kan in de winter 12 tot 15 °C worden. Dat is te koud voor de meeste reptielen. Kies een kamer die warm genoeg blijft, of zorg voor extra warmte met een thermostaat. En nooit in de zon voor het raam!'],
   solitair:  ['Liever alleen','Wimpergekko\'s leven alleen. Twee mannetjes samen gaan vechten.'],
   nacht:     ['Nachtdier','Overdag slapen ze verstopt. \'s Avonds en \'s nachts worden ze actief.'],
   oogleden:  ['Geen oogleden','Ze kunnen hun ogen niet dichtdoen. Ze likken hun ogen schoon met hun tong.'],

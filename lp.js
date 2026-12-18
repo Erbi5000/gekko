@@ -177,7 +177,8 @@ function itemHtml(id, donker){
   return `<img ${verplaats?`class="sleep" data-id="${id}"`:''} src="${i.img}" style="left:${pctX(i.x)};top:${pctY(i.y)};width:${pctW(i.w)};${donker}" alt="">`;
 }
 // Waar mag iets staan? [xmin, xmax, ymin, ymax] voor de linkerbovenhoek, in pixels van de kamerfoto.
-function grenzen(id){
+function grenzen(id, x){
+  if(D.gen) return grenzenX(id, x);
   const i = D.ITEMS[id], h = i.w*i.a;
   if(isLP()){
     if(id==='spot' || id==='uvb') return [112, 752-i.w, i.y, i.y];
@@ -215,8 +216,10 @@ function verplaatsStart(eerste){
   };
   sc.onpointermove = e => {
     if(!sleep) return;
-    const [xa,xb,ya,yb] = grenzen(sleep.id);
-    const x = clamp(sleep.x0 + (e.clientX-sleep.sx)*sleep.f, xa, xb), y = clamp(sleep.y0 + (e.clientY-sleep.sy)*sleep.f, ya, yb);
+    const [xa,xb] = grenzen(sleep.id);
+    const x = clamp(sleep.x0 + (e.clientX-sleep.sx)*sleep.f, xa, xb);
+    const [,,ya,yb] = grenzen(sleep.id, x);
+    const y = clamp(sleep.y0 + (e.clientY-sleep.sy)*sleep.f, ya, yb);
     S.pos[sleep.id] = {x:Math.round(x), y:Math.round(y)};
     sleep.el.style.left = pctX(x); sleep.el.style.top = pctY(y);
   };
@@ -224,6 +227,7 @@ function verplaatsStart(eerste){
 }
 // Na het verplaatsen: klopt het nog voor de gekko?
 function verplaatsCheck(){
+  if(D.gen) return checkX();
   const midden = id => { const p = pos(id); return p.x + p.w/2; };
   if(isLP() && heeft('spot')){
     const lamp = midden('spot'), t = [];
@@ -246,7 +250,7 @@ function verplaatsCheck(){
 // ---------- schoonmaken van spullen (beide soorten) ----------
 // Dagen sinds iets schoon is gemaakt. Een grote schoonmaak telt ook.
 function sinds(k){ return S.dag - Math.max(S[k]||1, S.grootSchoon||1); }
-const mosItem = () => isLP() ? 'vochtig' : 'legbak';
+const mosItem = () => isLP() || D.gen ? 'vochtig' : 'legbak';
 function schoonHint(){
   if(heeftWater() && sinds('waterSchoon')>=7) return 'Er zit een glibberig laagje in de waterbak. Even afwassen?';
   if(heeft('lego') && sinds('legoSchoon')>=7) return 'Er zit vuil in de randjes van het Lego-huisje. Even afwassen?';
@@ -484,6 +488,7 @@ const KIJK = [
   {id:'loop', t:'Loopt hij naar rechts? Tik op hem als je het ziet!', ok:p=>p.pose==='loop' && p.flip && !p.rot, lp:true}
 ];
 function kijkHint(){
+  if(D.gen) return kijkHintX();
   if(S.fase!=='avond' || !S.naam || S.t.kijkKlaar || jaagt()) return '';
   if(!S.t.kijkId){
     const pot = KIJK.filter(k => isLP() ? !k.wimper : !k.lp);
@@ -494,6 +499,7 @@ function kijkHint(){
 }
 function tikGekko(){
   if(!S || !S.naam) return;
+  if(D.gen) return tikX();
   const k = KIJK.find(x=>x.id===S.t.kijkId);
   if(!k || S.t.kijkKlaar || S.fase!=='avond'){ toast(S.fase==='dag' ? `Ssst, ${S.naam} slaapt.` : `${S.naam} kijkt even naar je.`); return; }
   if(k.ok(plek())){

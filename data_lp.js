@@ -43,6 +43,7 @@ const BODEMS_LP = {
 };
 
 const WEETJES_LP = {
+  lp_kamer:['Waar staat het terrarium?','Reptielen maken zelf geen warmte. Ze zijn zo warm als hun omgeving. Een slaapkamer die niet gestookt wordt, kan in de winter 12 tot 15 °C worden. Dat is te koud voor de meeste reptielen. Kies een kamer die warm genoeg blijft, of zorg voor extra warmte met een thermostaat. En nooit in de zon voor het raam!'],
   lp_solitair:  ['Liever alleen','Luipaardgekko\'s leven alleen. Twee mannetjes samen gaan vechten.'],
   lp_nacht:     ['Schemerdier','Overdag slapen ze in een schuilplek. In de schemering en \'s nachts gaan ze op jacht.'],
   lp_oogleden:  ['Wel oogleden!','Anders dan de wimpergekko kan een luipaardgekko zijn ogen dichtdoen. Hij slaapt met zijn ogen dicht.'],

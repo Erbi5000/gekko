@@ -20,3 +20,12 @@ Repo openbaar maken en GitHub Pages aanzetten (Settings → Pages → branch). D
 ## Luipaardgekko (18 dec 2026)
 Bij een nieuwe gekko kies je eerst de soort. De luipaardgekko heeft eigen data (`data_lp.js`) en eigen verzorging (`lp.js`): liggend terrarium, warmtelamp, vochtige schuilplaats, alleen levende insecten, vetstaart, poephoek, staart groeit terug. Beelden: `art/lp_*`, bronnen in `art/bron/lp/`.
 Voor beide soorten: insecten zichtbaar jagen, gekko loopt 's avonds rond, kijkopdrachten (tik op de gekko) en wennen aan je hand (bijten bij schrikken).
+
+## Baardagaam, korenslang en wandelende tak (18 dec 2026)
+Drie extra dieren, naast de twee gekko's. Data in `data_ex.js` (`DIER_EXTRA`), spel in `dier.js` (tekenen, acties, nacht-simulatie). `game.js` schakelt via `D.gen` naar `dier.js`. Opslag: `baard.v1`, `slang.v1`, `tak.v1`. Beelden: `art/xb_*` (baardagaam), `art/xs_*` (slang), `art/xt_*` (tak), `art/xi_*` (spullen), `art/bg_*_kamer.webp`; bronnen in `art/bron/x/`.
+- Baardagaam: overdag actief, spot + UVB, groente elke dag, insecten (jong vaak, volwassen weinig).
+- Korenslang: 's nachts actief, warmtemat + thermostaat, slot op de bak, ontdooide muis (eerst klein, later groter), vervellen in de vochtige schuilplaats.
+- Wandelende tak: bladeren van braam/eik/klimop in een dicht potje, een paar keer per week sproeien, eitjes zonder mannetje. Eitjes weggooien = vriezer en restafval, nooit buiten.
+
+## Waar staat het terrarium?
+Na het terrarium kies je de kamer (`S.kamer`: koud/warm/woon/raam, `stapKamer` en `kamerNacht` in `dier.js`). Een ongestookte slaapkamer geeft in de winter (nov-mrt, echte datum) nachten van 12-15 °C, met gevolgen per soort. Voor het raam: te heet.

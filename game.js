@@ -251,7 +251,7 @@ function stapInrichten(eerste){
       <div class="row"><button class="btn ghost" id="bTer">Ander terrarium</button><button class="btn ghost" id="bBod">Andere bodem</button><button class="btn ghost" id="bKamer">Andere plek</button></div>`;
   }
   h += `<div class="row"><button class="btn ghost" id="bVerpl">✋ Spullen verplaatsen</button></div>`;
-  h += `<div class="row"><button class="btn" id="bKlaar">${eerste?'Klaar! Nu een gekko kiezen':'Klaar'}</button></div>`;
+  h += `<div class="row"><button class="btn" id="bKlaar">${eerste?'Klaar! Nu je '+D.naam+' kiezen':'Klaar'}</button></div>`;
   dlg(h, {onclick: e => {
     const b = e.target.closest('.item');
     if(b){ const id=b.dataset.id; S.items[id] = !S.items[id]; if(!S.items[id]) delete S.items[id]; if(id==='spot' && S.items[id]) S.lampKapot = false; if(id==='uvb' && S.items[id]) S.uvbDag = S.dag;

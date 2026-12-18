@@ -1,5 +1,5 @@
 // Bij elke update CACHE ophogen.
-const CACHE = 'gekko-v19';
+const CACHE = 'gekko-v20';
 const FILES = [
   './',
   'index.html',

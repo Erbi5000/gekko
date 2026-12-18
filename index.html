@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mijn Wimpergekko</title>
-<meta name="claude:search" content="Verzorgspel over een wimpergekko, zoals een tamagotchi maar realistisch. Je richt een terrarium in, kiest een baby-gekko en zorgt elke dag voor sproeien, voer, water, schoonmaken en wegen tot hij volwassen is. Fotorealistische beelden, staand formaat voor de tablet, met een expertboek vol weetjes.">
+<title>Mijn Gekko</title>
+<meta name="claude:search" content="Verzorgspel over een wimpergekko of luipaardgekko, zoals een tamagotchi maar realistisch. Je richt een terrarium in, kiest een baby-gekko en zorgt elke dag voor sproeien, voer, water, schoonmaken en wegen tot hij volwassen is. Fotorealistische beelden, staand formaat voor de tablet, met een expertboek vol weetjes.">
 <meta name="theme-color" content="#21402c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -20,8 +20,8 @@
 <section id="sStart" class="screen on">
   <div class="startwrap">
     <img class="starthero" src="art/g_flame_voor.webp" alt="">
-    <h1>Mijn Wimpergekko</h1>
-    <p class="sub">Richt een terrarium in, kies je gekko en zorg dat hij groot en gezond wordt. Net als echt.</p>
+    <h1>Mijn Gekko</h1>
+    <p class="sub">Kies een wimpergekko of een luipaardgekko, richt een terrarium in en zorg dat hij groot en gezond wordt. Net als echt.</p>
     <div class="col">
       <button class="btn big" id="bVerder" hidden>Verder spelen</button>
       <button class="btn big alt" id="bNieuw">Nieuwe gekko</button>
@@ -53,6 +53,8 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="data.js"></script>
+<script src="data_lp.js"></script>
+<script src="lp.js"></script>
 <script src="game.js"></script>
 <script>
 if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}

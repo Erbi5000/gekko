@@ -45,7 +45,8 @@ h1,h2,h3{margin:0;font-weight:900;line-height:1.15}
 .scene .ei{position:absolute;width:2.6%;height:3.2%;background:radial-gradient(circle at 40% 35%,#fffdf6,#e9dfc8);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;pointer-events:none}
 .scene .zzz{position:absolute;color:#fff;font-weight:900;font-size:clamp(14px,3.4vw,22px);text-shadow:0 2px 4px rgba(0,0,0,.6);animation:zz 2.4s infinite;pointer-events:none}
 @keyframes zz{0%{opacity:0;transform:translateY(6px)}30%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
-.scene .gek{transition:left 1.2s ease,top 1.2s ease;transform-origin:50% 60%}
+.scene .gek{transition:left 2.6s ease-in-out,top 2.6s ease-in-out;transform-origin:50% 60%;pointer-events:auto;cursor:pointer}
+.scene .prooi{position:absolute;pointer-events:none}
 .scene .gek.trilt{animation:tril .25s infinite}
 @keyframes tril{0%,100%{translate:0 0}50%{translate:1px 0}}
 .scene .mist{position:absolute;inset:6% 33% 20% 15%;background:repeating-radial-gradient(circle at 30% 20%,rgba(255,255,255,.55) 0 1px,transparent 2px 9px);opacity:0;pointer-events:none;transition:opacity .4s}

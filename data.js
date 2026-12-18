@@ -71,6 +71,8 @@ const WEETJES = {
   warmte:    ['Geen warmtesteen','Een warmtesteen wordt ongelijk heet en kan brandwonden geven. Wimpergekko\'s komen uit een koel bergbos en hebben geen extra warmte nodig.'],
   geur:      ['Geen dennenhout','Dennen- en cederhout geven geurige oliën af. Die kunnen de longen en zenuwen van reptielen beschadigen.'],
   donker:    ['\'s Nachts donker','Een nachtdier wil \'s nachts echt donker. Licht verstoort zijn ritme.'],
+  wennen:    ['Langzaam wennen','Een gekko moet aan jou wennen. Leg eerst een paar avonden je hand stil in het terrarium. Pas later laat je hem op je hand lopen.'],
+  bijten:    ['Bijten','Een bange of hongerige gekko kan bijten. Dat doet bijna geen pijn. Wees rustig en was je handen na het voeren.'],
   lego:      ['Zelf bouwen','Je kunt zelf dingen voor je gekko bouwen. Kies wel spullen die je goed schoon kunt maken en die geen scherpe randjes hebben.']
 };
 

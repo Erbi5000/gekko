@@ -7,26 +7,26 @@ const MORPHS = {
 
 // x,y,w in pixels van de kamerfoto (1344x756). Bijsnede: x 300..1044.
 const ITEMS = {
-  kurktak:    {naam:'Kurktak',        img:'art/i_kurktak.webp',    x:440,y:330,w:300, laag:'achter', soort:'klim',   uitleg:'Klimtak. Wimpergekko\'s leven in bomen en klimmen graag.'},
-  bamboe:     {naam:'Bamboestok',     img:'art/i_bamboe.webp',     x:640,y:170,w:260, laag:'achter', soort:'klim',   uitleg:'Nog een klimplek, hoog in het terrarium.'},
-  liaan:      {naam:'Hangplant',      img:'art/i_liaan.webp',      x:780,y:88, w:120, laag:'achter', soort:'groen',  uitleg:'Bladeren om tussen te zitten. Na het sproeien drinkt de gekko de druppels.'},
-  voerrichel: {naam:'Voerrichel',     img:'art/i_voerrichel.webp', x:470,y:200,w:120, laag:'achter', soort:'voer',   uitleg:'Voerbakje hoog op de wand. Wimpergekko\'s eten graag hoog.'},
-  meter:      {naam:'Thermo-hygrometer', img:'art/s_meter.webp',   x:842,y:138,w:66,  laag:'achter', soort:'meter',  uitleg:'Meet temperatuur en luchtvochtigheid. Zonder meter weet je niet of het goed is.'},
-  uvb:        {naam:'UVB-lamp',       img:'art/s_uvb.webp',        x:560,y:-6, w:230, laag:'voor',   soort:'licht',  uitleg:'Zwakke UVB-lamp, 12 uur per dag. Helpt bij het maken van vitamine D3.'},
-  pothos:     {naam:'Pothos-plant',   img:'art/i_pothos.webp',     x:432,y:520,w:140, laag:'voor',   soort:'groen',  uitleg:'Echte plant. Geeft schaduw, verstopplek en houdt vocht vast.'},
-  legbak:     {naam:'Legbak met mos', img:'art/i_legbak.webp',     x:560,y:578,w:108, laag:'voor',   soort:'vocht',  uitleg:'Bakje met vochtig mos. Fijn bij het vervellen, en een vrouwtje legt er eitjes in.'},
-  kurkbuis:   {naam:'Kurkbuis',       img:'art/i_kurkbuis.webp',   x:662,y:560,w:142, laag:'voor',   soort:'schuil', uitleg:'Schuilplek. Hier slaapt de gekko overdag.'},
-  waterbak:   {naam:'Waterbakje',     img:'art/i_waterbak.webp',   x:800,y:602,w:104, laag:'voor',   soort:'water',  uitleg:'Ondiep bakje met vers water. Elke dag verversen.'},
-  bladeren:   {naam:'Droge bladeren', img:'art/i_bladeren.webp',   x:574,y:622,w:118, laag:'voor',   soort:'groen',  uitleg:'Bladeren op de bodem. Verstopplek en het ziet er natuurlijk uit.'},
-  kokos:      {naam:'Kokosnoothuisje',img:'art/x_kokos.webp',      x:470,y:578,w:112, laag:'voor', soort:'schuil', oordeel:'goed', uitleg:'Goed! Een natuurlijke schuilplek die ook wat vocht vasthoudt.'},
-  nepplant:   {naam:'Plastic plant',  img:'art/x_nepplant.webp',   x:812,y:500,w:100, laag:'voor', soort:'groen',  oordeel:'goed', uitleg:'Prima. Bladeren om tussen te zitten en makkelijk schoon te maken. Een echte plant houdt wel meer vocht vast.'},
-  lego:       {naam:'Lego-huisje (idee van Abel!)', img:'art/x_lego.webp', x:700,y:545,w:108, laag:'voor', soort:'schuil', oordeel:'kan', uitleg:'Leuk idee! Als schuilplek werkt het. Maar het houdt geen vocht vast, en vuil en schimmel blijven in de randjes zitten. Dus vaak schoonmaken!'},
-  waterdiep:  {naam:'Diepe waterbak', img:'art/x_waterdiep.webp', x:812,y:588,w:96,  laag:'voor', soort:'water',  oordeel:'kan', uitleg:'Voor een volwassen gekko kan het. Een kleine baby kan er moeilijk uitklimmen. Voor een baby is een ondiep bakje beter.'},
-  lamp:       {naam:'Gekleurd nachtlampje', img:'art/x_lamp.webp',  x:448,y:96, w:56,  laag:'achter', soort:'licht', oordeel:'fout', uitleg:'Liever niet. Een wimpergekko wil \'s nachts donker. Licht in de nacht verstoort zijn ritme.'},
-  warmtesteen:{naam:'Warmtesteen',    img:'art/x_warmtesteen.webp',x:590,y:612,w:118, laag:'voor', soort:'warmte', oordeel:'fout', uitleg:'Gevaarlijk! Een warmtesteen wordt ongelijk heet en kan brandwonden geven. En een wimpergekko heeft geen extra warmte nodig.'},
-  grind:      {naam:'Gekleurd grind', img:'art/x_grind.webp',      x:740,y:626,w:100, laag:'voor', soort:'bodem',  oordeel:'fout', uitleg:'Niet doen! Kleine steentjes kan de gekko inslikken. Dan raakt zijn buik verstopt.'},
-  cactus:     {naam:'Cactus',         img:'art/x_cactus.webp',     x:438,y:560,w:62,  laag:'voor', soort:'groen',  oordeel:'fout', uitleg:'Au! Met die stekels kan de gekko zich prikken. En een cactus hoort in de woestijn, niet in een vochtig bos.'},
-  dennenschors:{naam:'Dennenschors',  img:'art/x_dennenschors.webp',x:516,y:624,w:104,laag:'voor', soort:'bodem',  oordeel:'fout', uitleg:'Liever niet. Dennen- en cederhout geven geurige oliën af. Die zijn slecht voor de longen van reptielen.'}
+  kurktak:    {naam:'Kurktak',        img:'art/i_kurktak.webp', a:0.882,    x:440,y:330,w:300, laag:'achter', soort:'klim',   uitleg:'Klimtak. Wimpergekko\'s leven in bomen en klimmen graag.'},
+  bamboe:     {naam:'Bamboestok',     img:'art/i_bamboe.webp', a:0.819,     x:640,y:170,w:260, laag:'achter', soort:'klim',   uitleg:'Nog een klimplek, hoog in het terrarium.'},
+  liaan:      {naam:'Hangplant',      img:'art/i_liaan.webp', a:1.45,      x:780,y:88, w:120, laag:'achter', soort:'groen',  uitleg:'Bladeren om tussen te zitten. Na het sproeien drinkt de gekko de druppels.'},
+  voerrichel: {naam:'Voerrichel',     img:'art/i_voerrichel.webp', a:0.584, x:470,y:200,w:120, laag:'achter', soort:'voer',   uitleg:'Voerbakje hoog op de wand. Wimpergekko\'s eten graag hoog.'},
+  meter:      {naam:'Thermo-hygrometer', img:'art/s_meter.webp', a:0.741,   x:842,y:138,w:66,  laag:'achter', soort:'meter',  uitleg:'Meet temperatuur en luchtvochtigheid. Zonder meter weet je niet of het goed is.'},
+  uvb:        {naam:'UVB-lamp',       img:'art/s_uvb.webp', a:0.58,        x:560,y:-6, w:230, laag:'voor',   soort:'licht',  uitleg:'Zwakke UVB-lamp, 12 uur per dag. Helpt bij het maken van vitamine D3.'},
+  pothos:     {naam:'Pothos-plant',   img:'art/i_pothos.webp', a:0.975,     x:432,y:520,w:140, laag:'voor',   soort:'groen',  uitleg:'Echte plant. Geeft schaduw, verstopplek en houdt vocht vast.'},
+  legbak:     {naam:'Legbak met mos', img:'art/i_legbak.webp', a:0.721,     x:560,y:578,w:108, laag:'voor',   soort:'vocht',  uitleg:'Bakje met vochtig mos. Fijn bij het vervellen, en een vrouwtje legt er eitjes in.'},
+  kurkbuis:   {naam:'Kurkbuis',       img:'art/i_kurkbuis.webp', a:0.742,   x:662,y:560,w:142, laag:'voor',   soort:'schuil', uitleg:'Schuilplek. Hier slaapt de gekko overdag.'},
+  waterbak:   {naam:'Waterbakje',     img:'art/i_waterbak.webp', a:0.672,   x:800,y:602,w:104, laag:'voor',   soort:'water',  uitleg:'Ondiep bakje met vers water. Elke dag verversen.'},
+  bladeren:   {naam:'Droge bladeren', img:'art/i_bladeren.webp', a:0.578,   x:574,y:622,w:118, laag:'voor',   soort:'groen',  uitleg:'Bladeren op de bodem. Verstopplek en het ziet er natuurlijk uit.'},
+  kokos:      {naam:'Kokosnoothuisje',img:'art/x_kokos.webp', a:0.778,      x:470,y:578,w:112, laag:'voor', soort:'schuil', oordeel:'goed', uitleg:'Goed! Een natuurlijke schuilplek die ook wat vocht vasthoudt.'},
+  nepplant:   {naam:'Plastic plant',  img:'art/x_nepplant.webp', a:1.0,   x:812,y:500,w:100, laag:'voor', soort:'groen',  oordeel:'goed', uitleg:'Prima. Bladeren om tussen te zitten en makkelijk schoon te maken. Een echte plant houdt wel meer vocht vast.'},
+  lego:       {naam:'Lego-huisje (idee van Abel!)', img:'art/x_lego.webp', a:1.045, x:700,y:545,w:108, laag:'voor', soort:'schuil', oordeel:'kan', uitleg:'Leuk idee! Als schuilplek werkt het. Maar het houdt geen vocht vast, en vuil en schimmel blijven in de randjes zitten. Dus vaak schoonmaken!'},
+  waterdiep:  {naam:'Diepe waterbak', img:'art/x_waterdiep.webp', a:0.852, x:812,y:588,w:96,  laag:'voor', soort:'water',  oordeel:'kan', uitleg:'Voor een volwassen gekko kan het. Een kleine baby kan er moeilijk uitklimmen. Voor een baby is een ondiep bakje beter.'},
+  lamp:       {naam:'Gekleurd nachtlampje', img:'art/x_lamp.webp', a:1.252,  x:448,y:96, w:56,  laag:'achter', soort:'licht', oordeel:'fout', uitleg:'Liever niet. Een wimpergekko wil \'s nachts donker. Licht in de nacht verstoort zijn ritme.'},
+  warmtesteen:{naam:'Warmtesteen',    img:'art/x_warmtesteen.webp', a:0.557,x:590,y:612,w:118, laag:'voor', soort:'warmte', oordeel:'fout', uitleg:'Gevaarlijk! Een warmtesteen wordt ongelijk heet en kan brandwonden geven. En een wimpergekko heeft geen extra warmte nodig.'},
+  grind:      {naam:'Gekleurd grind', img:'art/x_grind.webp', a:0.535,      x:740,y:626,w:100, laag:'voor', soort:'bodem',  oordeel:'fout', uitleg:'Niet doen! Kleine steentjes kan de gekko inslikken. Dan raakt zijn buik verstopt.'},
+  cactus:     {naam:'Cactus',         img:'art/x_cactus.webp', a:1.5,     x:438,y:560,w:62,  laag:'voor', soort:'groen',  oordeel:'fout', uitleg:'Au! Met die stekels kan de gekko zich prikken. En een cactus hoort in de woestijn, niet in een vochtig bos.'},
+  dennenschors:{naam:'Dennenschors',  img:'art/x_dennenschors.webp', a:0.66,x:516,y:624,w:104,laag:'voor', soort:'bodem',  oordeel:'fout', uitleg:'Liever niet. Dennen- en cederhout geven geurige oliën af. Die zijn slecht voor de longen van reptielen.'}
 };
 const ITEM_VOLGORDE = ['kurktak','bamboe','liaan','voerrichel','meter','uvb','lamp','pothos','nepplant','cactus','legbak','kokos','kurkbuis','lego','dennenschors','warmtesteen','grind','waterbak','waterdiep','bladeren'];
 

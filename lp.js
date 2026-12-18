@@ -32,11 +32,16 @@ function voerDagLP(){
   return isBaby() || S.gewicht < 20 || (S.gewicht < D.volw ? sinds >= 2 : sinds >= 3);
 }
 const lampAan = () => heeft('spot') && !S.lampKapot;
+// Ligt de warme schuilplaats of de steen echt onder de lamp?
+function warmePlek(){
+  const m = id => { const p = pos(id); return p.x + p.w/2; }, lamp = m('spot');
+  return ['grot','lei'].some(id => heeft(id) && Math.abs(m(id)-lamp) <= 130);
+}
 
 // Waar zitten de insecten?
 function prooiPlek(){
   const ins = S.t.insect; if(!ins) return null;
-  if((ins.soort==='meelwormen' || ins.soort==='wasmot') && heeft(isLP()?'voerbak':'voerrichel')) return isLP() ? {x:499, y:874, w:30} : {x:543, y:212, w:26};
+  if((ins.soort==='meelwormen' || ins.soort==='wasmot') && heeft(isLP()?'voerbak':'voerrichel')){ const o = off(isLP()?'voerbak':'voerrichel'); return isLP() ? {x:499+o.dx, y:874+o.dy, w:30} : {x:543+o.dx, y:212+o.dy, w:26}; }
   return isLP() ? {x:330, y:893, w:36} : {x:640, y:630, w:40};
 }
 const jaagt = () => !!(S.t.insect && S.fase==='avond' && S.t.insect.tijd && Date.now() - S.t.insect.tijd < 3500);
@@ -62,11 +67,12 @@ function plekLP(){
   const w = gekkoBreedte();
   const vloer = (x, yb, pose, flip=false) => ({pose, x, y: yb - w*(isBaby()?.40:LP_ASP[pose])/2 + 3, flip, rot:0});
   if(S.fase==='dag'){
-    if(heeft('grot')) return {verstopt:true, x:647, y:850};
-    if(heeft('kurk')) return {verstopt:true, x:210, y:850};
-    if(heeft('lego')) return {verstopt:true, x:642, y:855};
-    if(heeft('kokos')) return {verstopt:true, x:205, y:860};
-    if(heeft('vochtig')) return {verstopt:true, x:352, y:845};
+    const hol = (id, x, y) => ({verstopt:true, x:x+off(id).dx, y:y+off(id).dy});
+    if(heeft('grot')) return hol('grot', 647, 850);
+    if(heeft('kurk')) return hol('kurk', 210, 850);
+    if(heeft('lego')) return hol('lego', 642, 855);
+    if(heeft('kokos')) return hol('kokos', 205, 860);
+    if(heeft('vochtig')) return hol('vochtig', 352, 845);
     return vloer(420, 900, 'rust');
   }
   if(S.t.insect){
@@ -75,7 +81,7 @@ function plekLP(){
     if(S.t.eetMoment && S.t.insect.tijd && Date.now() - S.t.insect.tijd < 40000) return vloer(p.x + w*.42, 900, 'lik');
   }
   const slot = (S.dag*3 + Math.floor(Date.now()/30000)) % 5;
-  if(slot===0) return heeft('lei') ? {pose:'rust', x:512, y:802 - w*LP_ASP.rust/2, flip:false, rot:0} : vloer(560, 895, 'rust');
+  if(slot===0) return heeft('lei') ? {pose:'rust', x:512+off('lei').dx, y:802+off('lei').dy - w*LP_ASP.rust/2, flip:false, rot:0} : vloer(560, 895, 'rust');
   if(slot===1) return vloer(330, 898, 'loop');
   if(slot===2) return vloer(430, 903, 'voor');
   if(slot===3) return vloer(600, 898, 'loop', true);
@@ -101,13 +107,18 @@ function sceneLP(nacht, donker){
     clip-path:polygon(13.75% 0,85.9% 0,100% 30%,100% 100%,0 100%,0 30%);
     background:linear-gradient(to bottom,rgba(0,0,0,.22),rgba(0,0,0,0) 35%,rgba(0,0,0,0) 80%,rgba(0,0,0,.28)),url(${b.tex}) 0 0/50% auto repeat"></div>`;
   if(!nacht && lampAan()) h += `<div style="position:absolute;left:${pctX(470)};top:${pctY(700)};width:${pctW(220)};height:${pctH(220)};background:radial-gradient(circle,rgba(255,190,90,.30),transparent 65%);pointer-events:none"></div>`;
-  const it = id => { const i=D.ITEMS[id]; return `<img src="${i.img}" style="left:${pctX(i.x)};top:${pctY(i.y)};width:${pctW(i.w)};${donker}" alt="">`; };
-  for(const id of D.ITEM_VOLGORDE) if(heeft(id) && D.ITEMS[id].laag==='achter') h += it(id);
-  if(S.naam) h += gekkoHtml(plek(), nacht);
-  for(const id of D.ITEM_VOLGORDE) if(heeft(id) && D.ITEMS[id].laag==='voor') h += it(id);
+    // muur en lampen apart; spullen op de bodem op volgorde van voor naar achter
+  const boven = ['spot','uvb'], muur = ['meter','lamp'];
+  for(const id of muur) if(heeft(id)) h += itemHtml(id, donker);
+  const lijst = [];
+  for(const id of D.ITEM_VOLGORDE) if(heeft(id) && !boven.includes(id) && !muur.includes(id)){ const i = pos(id); lijst.push([i.y + i.w*i.a, itemHtml(id, donker)]); }
+  if(S.naam){ const p = plek(); lijst.push([p.verstopt ? 9999 : p.y + gekkoBreedte()*.18, gekkoHtml(p, nacht)]); }
+  lijst.sort((a,b)=>a[0]-b[0]).forEach(x => h += x[1]);
+  for(const id of boven) if(heeft(id)) h += itemHtml(id, donker);
   h += insectHtml(donker);
   S.poep.forEach(pp => h += `<div class="poep" style="left:${pctX(pp[0])};top:${pctY(pp[1])};width:${pctW(16)};height:${pctH(9)};${donker}"></div>`);
-  for(let i=0;i<S.eitjes;i++) h += `<div class="ei" style="left:${pctX(318+i*14)};top:${pctY(868)};width:${pctW(13)};height:${pctH(16)};${donker}"></div>`;
+  const oe = off('vochtig');
+  for(let i=0;i<S.eitjes;i++) h += `<div class="ei" style="left:${pctX(318+oe.dx+i*14)};top:${pctY(868+oe.dy)};width:${pctW(13)};height:${pctH(16)};${donker}"></div>`;
   if(nacht && heeft('lamp')) h += `<div style="position:absolute;left:${pctX(60)};top:${pctY(580)};width:${pctW(190)};height:${pctH(190)};background:radial-gradient(circle,rgba(190,170,255,.45),transparent 65%);pointer-events:none"></div>`;
   return h;
 }
@@ -155,6 +166,76 @@ function hintLP(){
   if(!S.t.insect && voerDag()) return `${n} is wakker en heeft honger. Geef insecten!`;
   if(heeft('vochtig') && S.mos<30) return 'Het mos in de vochtige schuilplaats is droog. Maak het nat.';
   return kijkHint() || `${n} loopt rond en verkent het terrarium. Tik op ❓ voor een uitdaging!`;
+}
+
+// ---------- spullen verplaatsen (beide soorten) ----------
+function pos(id){ const i = D.ITEMS[id], p = S.pos && S.pos[id]; return p ? {...i, x:p.x, y:p.y} : i; }
+function off(id){ const i = D.ITEMS[id], p = S.pos && S.pos[id]; return p && i ? {dx:p.x-i.x, dy:p.y-i.y} : {dx:0, dy:0}; }
+let verplaats = false;
+function itemHtml(id, donker){
+  const i = pos(id);
+  return `<img ${verplaats?`class="sleep" data-id="${id}"`:''} src="${i.img}" style="left:${pctX(i.x)};top:${pctY(i.y)};width:${pctW(i.w)};${donker}" alt="">`;
+}
+// Waar mag iets staan? [xmin, xmax, ymin, ymax] voor de linkerbovenhoek, in pixels van de kamerfoto.
+function grenzen(id){
+  const i = D.ITEMS[id], h = i.w*i.a;
+  if(isLP()){
+    if(id==='spot' || id==='uvb') return [112, 752-i.w, i.y, i.y];
+    if(id==='meter' || id==='lamp') return [112, 752-i.w, 620, 780-h];
+    return [112, 752-i.w, 805-h, 915-h];
+  }
+  if(id==='uvb') return [420, 920-i.w, i.y, i.y];
+  if(i.y + h > 560) return [420, 920-i.w, i.y, i.y];       // op de bodem: alleen opzij
+  return [420, 920-i.w, 60, 560-h];                         // aan de wand of in de lucht
+}
+function verplaatsStart(eerste){
+  verplaats = true; S.pos = S.pos || {};
+  $('#dlg').hidden = true; render();
+  const sc = $('#scene');
+  const bar = document.createElement('div'); bar.className = 'verplbar'; bar.id = 'verplBar';
+  bar.innerHTML = `<span>✋ Sleep de spullen naar een andere plek.</span><button class="btn" id="bVerplKlaar">Klaar</button>`;
+  document.querySelector('.scenebox').appendChild(bar);
+  $('#bVerplKlaar').onclick = () => {
+    verplaats = false; bar.remove(); save(); render();
+    stapInrichten(eerste);
+    const w = verplaatsCheck(); if(w) $('#uitleg').innerHTML = w;
+  };
+  let sleep = null;
+  sc.onpointerdown = e => {
+    const el = e.target.closest('.sleep'); if(!el || !verplaats) return;
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    const id = el.dataset.id, p = pos(id);
+    sleep = {el, id, sx:e.clientX, sy:e.clientY, x0:p.x, y0:p.y, f: CW / sc.getBoundingClientRect().width};
+    el.classList.add('pak');
+  };
+  sc.onpointermove = e => {
+    if(!sleep) return;
+    const [xa,xb,ya,yb] = grenzen(sleep.id);
+    const x = clamp(sleep.x0 + (e.clientX-sleep.sx)*sleep.f, xa, xb), y = clamp(sleep.y0 + (e.clientY-sleep.sy)*sleep.f, ya, yb);
+    S.pos[sleep.id] = {x:Math.round(x), y:Math.round(y)};
+    sleep.el.style.left = pctX(x); sleep.el.style.top = pctY(y);
+  };
+  sc.onpointerup = sc.onpointercancel = () => { if(!sleep) return; sleep.el.classList.remove('pak'); sleep = null; save(); render(); };
+}
+// Na het verplaatsen: klopt het nog voor de gekko?
+function verplaatsCheck(){
+  const midden = id => { const p = pos(id); return p.x + p.w/2; };
+  if(isLP() && heeft('spot')){
+    const lamp = midden('spot'), t = [];
+    if(heeft('grot') && Math.abs(midden('grot')-lamp) > 130) t.push('De warme grot staat niet meer onder de warmtelamp. Dan is hij niet warm.');
+    if(heeft('lei') && Math.abs(midden('lei')-lamp) > 130) t.push('De leisteen ligt niet onder de lamp. Dan wordt hij niet warm.');
+    if(heeft('kurk') && Math.abs(midden('kurk')-lamp) < 130) t.push('De koele schuilplaats staat nu onder de lamp. Dan is hij niet koel meer.');
+    if(heeftWater() && Math.abs(midden(heeft('water')?'water':'waterdiep')-lamp) < 90) t.push('De waterbak staat onder de lamp. Dan wordt het water warm en verdampt het snel.');
+    if(t.length) return expert(t.join(' ') + ' De warmte moet aan één kant zijn, en de andere kant koel.','bad') + leer('warmtelamp');
+    return expert('Mooi ingericht! De warme kant is onder de lamp, de koele kant aan de andere kant.','good');
+  }
+  if(!isLP()){
+    const t = [];
+    if(heeft('voerrichel') && pos('voerrichel').y > 330) t.push('De voerrichel hangt laag. Een wimpergekko eet liever hoog in het terrarium.');
+    if(heeft('meter') && pos('meter').y > 420) t.push('De meter hangt laag. Hang hem in het midden of hoog, daar zit de gekko meestal.');
+    if(t.length) return expert(t.join(' '),'bad');
+  }
+  return expert('Mooi ingericht! Zo ziet het terrarium eruit zoals jij het wilt.','good');
 }
 
 // ---------- schoonmaken van spullen (beide soorten) ----------
@@ -274,6 +355,7 @@ function nachtLP(){
   if(S.terrarium==='staand') st += 6;
   if(S.terrarium==='klein' && S.gewicht>=D.kleinMax) st += 5;
   if(S.t.nat) st += 4;
+  if(lampAan() && !warmePlek()) st += 3;
   S.stress = clamp(S.stress + st, 0, 100);
   if(ins && (ins.soort==='meelwormen' || ins.soort==='wasmot') && heeft('voerbak')) S.bakVies = true;
   S.viesN = (S.t.viesGevoerd || (heeftWater() && sinds('waterSchoon')>=10)) ? (S.viesN||0)+1 : Math.max(0,(S.viesN||0)-1);
@@ -297,7 +379,7 @@ function nachtLP(){
   // groei: verteren lukt alleen met warmte
   const ziekErnst = Object.keys(S.ziek).reduce((a,k)=>a+D.ZIEKTES[k].ernst*(S.ziek[k].beh?.4:1),0);
   if(S.verzadigd >= 45 && ziekErnst < 40){
-    const warm = lampAan() ? 1 : heeft('warmtesteen') ? .7 : .3;
+    const warm = lampAan() ? (warmePlek() ? 1 : .8) : heeft('warmtesteen') ? .7 : .3;
     S.gewicht += (.075*S.gewicht*(1-S.gewicht/62) + .03) * warm * (S.stress>60?.6:1) * (S.vet>3?1.1:1);
   } else if(S.verzadigd < 30) S.gewicht = Math.max(2.5, S.gewicht*0.985);
   // staart groeit terug

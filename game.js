@@ -234,6 +234,7 @@ function stapInrichten(eerste){
     h += `<p class="small" style="margin-top:10px">Terrarium: <b>${D.TERRARIA[S.terrarium].naam}</b> · Bodem: <b>${D.BODEMS[S.bodem].naam}</b></p>
       <div class="row"><button class="btn ghost" id="bTer">Ander terrarium</button><button class="btn ghost" id="bBod">Andere bodem</button></div>`;
   }
+  h += `<div class="row"><button class="btn ghost" id="bVerpl">✋ Spullen verplaatsen</button></div>`;
   h += `<div class="row"><button class="btn" id="bKlaar">${eerste?'Klaar! Nu een gekko kiezen':'Klaar'}</button></div>`;
   dlg(h, {onclick: e => {
     const b = e.target.closest('.item');
@@ -243,6 +244,7 @@ function stapInrichten(eerste){
       let ex = heeft(id) ? expert(D.ITEMS[id].uitleg, oo==='goed'?'good':oo==='fout'?'bad':'') : expert(D.ITEMS[id].naam+' is eruit.' + (D.ITEMS[id].oordeel==='fout'?' Goede keus!':''), D.ITEMS[id].oordeel==='fout'?'good':'');
       if(heeft(id)) ex += leer(({uvb:'uvb',warmtesteen:'warmte',dennenschors:'geur',lamp:'donker',lego:'lego',grind:'bodem',spot:'warmtelamp',vochtig:'mos',kalkbak:'kalkbak',voerbak:'meelworm'})[id] || '_') ;
       $('#uitleg').innerHTML = ex; render(); save(); return; }
+    if(e.target.id==='bVerpl') return Object.keys(S.items).length ? verplaatsStart(eerste) : toast('Zet eerst iets in het terrarium.');
     if(e.target.id==='bTer') return kiesOpnieuw('terrarium');
     if(e.target.id==='bBod') return kiesOpnieuw('bodem');
     if(e.target.id==='bKlaar') return klaarInrichten(eerste);
@@ -338,26 +340,27 @@ function gekkoBreedte(){ if(isLP()) return gekkoBreedteLP(); return 215*Math.cbr
 function plek(){
   if(isLP()) return plekLP();
   if(S.fase==='dag'){
-    if(heeft('kurkbuis')) return {verstopt:true, x:732, y:600};
-    if(heeft('kokos')) return {verstopt:true, x:526, y:600};
-    if(heeft('lego')) return {verstopt:true, x:754, y:585};
-    if(heeft('pothos')) return {pose:'rust', x:520, y:628, flip:false, rot:0};
-    if(heeft('bladeren')) return {pose:'rust', x:630, y:636, flip:false, rot:0};
+    if(heeft('kurkbuis')) return {verstopt:true, x:732+off('kurkbuis').dx, y:600+off('kurkbuis').dy};
+    if(heeft('kokos')) return {verstopt:true, x:526+off('kokos').dx, y:600+off('kokos').dy};
+    if(heeft('lego')) return {verstopt:true, x:754+off('lego').dx, y:585+off('lego').dy};
+    if(heeft('pothos')) return {pose:'rust', x:520+off('pothos').dx, y:628, flip:false, rot:0};
+    if(heeft('bladeren')) return {pose:'rust', x:630+off('bladeren').dx, y:636, flip:false, rot:0};
     return {pose:'rust', x:700, y:630, flip:false, rot:0};
   }
   const w = gekkoBreedte();
-  if(jaagt()){ const p = prooiPlek(); return p.y < 400 ? {pose:'loop', x:598, y:452 - w*.12, flip:true, rot:-33} : {pose:'loop', x:p.x + w*.7, y:628, flip:false, rot:0}; }
+  if(jaagt()){ const p = prooiPlek(); return p.y < 400 ? {pose:'loop', x:598+off('kurktak').dx, y:452+off('kurktak').dy - w*.12, flip:true, rot:-33} : {pose:'loop', x:p.x + w*.7, y:628, flip:false, rot:0}; }
   const eten = ((S.bakje && !S.bakje.schimmel) || S.t.insect) && S.t.eetMoment && (!S.t.eetTijd || Date.now()-S.t.eetTijd < 40000);
   if(eten){
-    if(heeft('voerrichel')) return {pose:'lik', x:566 + gekkoBreedte()*.47, y:206 - gekkoBreedte()*.08, flip:false, rot:0};
+    if(heeft('voerrichel')) return {pose:'lik', x:566 + off('voerrichel').dx + gekkoBreedte()*.47, y:206 + off('voerrichel').dy - gekkoBreedte()*.08, flip:false, rot:0};
     return {pose:'lik', x:700, y:628, flip:false, rot:0};
   }
   const slot = (S.dag*3 + Math.floor(Date.now()/30000)) % 4;
   if(slot===2) return {pose:'voor', x:650, y:618, flip:false, rot:0};
-  if(slot===3) return heeft('kurktak') ? {pose:'lik', x:598, y:452 - w*.12, flip:true, rot:-33} : {pose:'lik', x:700, y:628, flip:false, rot:0};
-  if(heeft('kurktak') && (slot===0 || !heeft('bamboe'))) return {pose:'loop', x:598, y:452 - w*.12, flip:true, rot:-33};
-  if(heeft('bamboe')) return {pose:'loop', x:772, y:272 - w*.12, flip:true, rot:-39};
-  if(heeft('liaan')) return {pose:'loop', x:840, y:300, flip:false, rot:-70};
+  const ok = off('kurktak'), ob = off('bamboe'), ol = off('liaan');
+  if(slot===3) return heeft('kurktak') ? {pose:'lik', x:598+ok.dx, y:452+ok.dy - w*.12, flip:true, rot:-33} : {pose:'lik', x:700, y:628, flip:false, rot:0};
+  if(heeft('kurktak') && (slot===0 || !heeft('bamboe'))) return {pose:'loop', x:598+ok.dx, y:452+ok.dy - w*.12, flip:true, rot:-33};
+  if(heeft('bamboe')) return {pose:'loop', x:772+ob.dx, y:272+ob.dy - w*.12, flip:true, rot:-39};
+  if(heeft('liaan')) return {pose:'loop', x:840+ol.dx, y:300+ol.dy, flip:false, rot:-70};
   return {pose:'loop', x:720, y:628, flip:false, rot:0};
 }
 
@@ -396,17 +399,17 @@ function sceneWimper(nacht, donker){
   let h = '';
   const b = D.BODEMS[S.bodem];
   if(b.kleur) h += `<div class="soil" style="left:${pctX(438)};top:${pctY(552)};width:${pctW(472)};height:${pctH(100)};${donker}background:${b.kleur}${S.bodem==='zand'?';background-image:radial-gradient(#c9ab70 1px,transparent 1.5px);background-size:6px 6px':''}"></div>`;
-  const it = id => { const i=D.ITEMS[id]; return `<img src="${i.img}" style="left:${pctX(i.x)};top:${pctY(i.y)};width:${pctW(i.w)};${donker}" alt="">`; };
+  const it = id => itemHtml(id, donker);
   for(const id of D.ITEM_VOLGORDE) if(heeft(id) && D.ITEMS[id].laag==='achter') h += it(id);
   // voer in het bakje
   if(S.bakje){
-    const bx = heeft('voerrichel') ? 543 : 690, by = heeft('voerrichel') ? 216 : 640;
+    const ov = off('voerrichel'), bx = heeft('voerrichel') ? 543+ov.dx : 690, by = heeft('voerrichel') ? 216+ov.dy : 640;
     const kleur = S.bakje.schimmel ? '#8a9a6a' : S.bakje.soort==='insect' ? '#b88a4a' : '#e59a3a';
     h += `<div style="position:absolute;left:${pctX(bx-14)};top:${pctY(by-5)};width:${pctW(28)};height:${pctH(10)};border-radius:50%;${donker}background:${kleur};box-shadow:inset 0 2px 3px rgba(0,0,0,.25)"></div>`;
   }
   if(S.naam) h += gekkoHtml(plek(), nacht);
   h += insectHtml(donker);
-  const itd = id => { const i=D.ITEMS[id]; return `<img src="${i.img}" style="left:${pctX(i.x)};top:${pctY(i.y)};width:${pctW(i.w)};${donker}" alt="">`; };
+  const itd = id => itemHtml(id, donker);
   for(const id of D.ITEM_VOLGORDE) if(heeft(id) && D.ITEMS[id].laag==='voor') h += itd(id);
   S.poep.forEach(pp => h += `<div class="poep" style="left:${pctX(pp[0])};top:${pctY(pp[1])};${donker}"></div>`);
   for(let i=0;i<S.eitjes;i++) h += `<div class="ei" style="left:${pctX(588+i*16)};top:${pctY(596)};${donker}"></div>`;

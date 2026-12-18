@@ -123,6 +123,20 @@ const VRAGEN_LP = [
   {v:'Waar komt de luipaardgekko vandaan?', o:['Regenwoud in Brazilië','Droge streken in Pakistan en India','De Noordpool'], a:1, r:'luipaard'}
 ];
 
+// Verschillen tussen de twee soorten: [onderwerp, wimpergekko, luipaardgekko].
+const VERSCHILLEN = [
+  ['Waar woont hij?', 'In bomen. Hij klimt, dus zijn terrarium is hoog.', 'Op de grond. Zijn terrarium is laag en breed.'],
+  ['Pootjes', 'Plakpootjes: hij loopt zo tegen het glas op.', 'Geen plakpootjes, maar nageltjes. Tegen glas op lopen lukt niet.'],
+  ['Ogen', 'Geen oogleden. Hij likt zijn ogen schoon met zijn tong.', 'Wel oogleden. Hij slaapt met zijn ogen dicht.'],
+  ['Warmte', 'Gewone kamerwarmte, 22 tot 26 °C. Boven de 28 °C wordt het gevaarlijk.', 'Een warmtelamp: aan één kant tot 35 °C, de andere kant koeler.'],
+  ['Vocht', 'Elke avond sproeien. Hij drinkt de druppels van de blaadjes.', 'Droog terrarium. Alleen het mos in de vochtige schuilplaats is nat.'],
+  ['Eten', 'Vooral een papje van poedervoer. Insecten mogen erbij.', 'Alleen levende insecten, zoals krekels en meelwormen.'],
+  ['Staart', 'Valt hij eraf, dan groeit hij nooit meer terug.', 'Groeit terug, maar korter. In zijn staart zit een voorraad vet.'],
+  ['Baby\'s', 'Vale kleuren, die later feller worden.', 'Brede strepen, die later stippen worden.'],
+  ['Waar komt hij vandaan?', 'Nieuw-Caledonië: een vochtig bos op eilanden bij Australië.', 'Droge streken in Pakistan, Afghanistan en India.'],
+  ['Poep', 'Overal in het terrarium.', 'Bijna altijd in dezelfde hoek.']
+];
+
 // Alles per soort bij elkaar.
 const SOORTEN = {
   wimper: {

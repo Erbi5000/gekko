@@ -35,8 +35,14 @@ function nieuweStaat(){
     prijzen:{}, event:null, tam:0, mos:0, dorst:0, kou:0, natN:0, vet:0, kijk:{}
   };
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
-function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===1) return s; }catch(e){} return null; }
+// Elke soort heeft een eigen terrarium en een eigen opslag. De wimpergekko houdt de oude sleutel.
+const KEY_LP = 'luipaardgekko.v1';
+const keyVan = soort => soort==='luipaard' ? KEY_LP : KEY;
+function save(){ try{ localStorage.setItem(keyVan(S.soort), JSON.stringify(S)); localStorage.setItem('gekko.actief', S.soort||'wimper'); }catch(e){} }
+function load(soort='wimper'){ try{ const s = JSON.parse(localStorage.getItem(keyVan(soort))); if(s && s.v===1){ s.soort = s.soort || 'wimper'; return s; } }catch(e){} return null; }
+function migreer(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.soort==='luipaard'){ if(!localStorage.getItem(KEY_LP)) localStorage.setItem(KEY_LP, JSON.stringify(s)); localStorage.removeItem(KEY); } }catch(e){} }
+const andereSoort = () => isLP() ? 'wimper' : 'luipaard';
+function andereGekko(){ const o = load(andereSoort()); return o && o.naam ? o : null; }
 
 function dlg(html, opts={}){
   const box = $('#dlgbox'); box.innerHTML = html; $('#dlg').hidden = false; box.scrollTop = 0;
@@ -55,6 +61,8 @@ function leer(id){
 }
 function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
 const hij = () => S.sexBekend ? (S.sex==='man'?'hij':'zij') : 'hij';
+const hem = () => S.sexBekend && S.sex==='vrouw' ? 'haar' : 'hem';
+const Hij = () => hij()==='zij' ? 'Ze' : 'Hij';
 const zijn = () => S.sexBekend ? (S.sex==='man'?'zijn':'haar') : 'zijn';
 const isBaby = () => S.gewicht < D.baby;
 const isVolw = () => S.gewicht >= D.volw;
@@ -64,14 +72,55 @@ const heeftWater = () => heeft(isLP()?'water':'waterbak') || heeft('waterdiep');
 
 // ---------- start ----------
 function initStart(){
-  const s = load();
-  $('#bVerder').hidden = !s;
-  $('#bVerder').onclick = () => { S = load(); zetSoort(); show('sSpel'); const d = S.dagIdx; tick(); render(); if(d === S.dagIdx) ochtendMelding(true); };
-  const heeftGekko = !!(s && s.naam);
-  $('#bNieuw').hidden = heeftGekko;
-  $('#bOuders').hidden = !heeftGekko;
+  migreer();
+  const lijst = ['wimper','luipaard'].map(k => load(k)).filter(g => g && g.naam);
+  $('#gLijst').innerHTML = lijst.map(g => `<button class="btn big" data-ga="${g.soort}">Verder met ${esc(g.naam)}<br><small>${SOORTEN[g.soort].naam}</small></button>`).join('');
+  $('#gLijst').onclick = e => { const b = e.target.closest('[data-ga]'); if(b) openGekko(b.dataset.ga); };
+  $('#bNieuw').hidden = lijst.length > 0;
   $('#bNieuw').onclick = () => { S = nieuweStaat(); zetSoort(); stapSoort(); };
-  $('#bOuders').onclick = () => ouderslot(s);
+  const ander = lijst.length===1 ? (lijst[0].soort==='luipaard' ? 'wimper' : 'luipaard') : null;
+  $('#bTweede').hidden = !ander;
+  if(ander){ $('#bTweede').textContent = `Ook een ${SOORTEN[ander].naam}?`; $('#bTweede').onclick = () => tweedeGekko(ander); }
+  $('#bOuders').hidden = !lijst.length;
+  $('#bOuders').onclick = () => {
+    if(lijst.length===1) return ouderslot(lijst[0]);
+    dlg(`<h2>Welke gekko?</h2><div class="choices">${lijst.map(g=>`<button class="choice" data-k="${g.soort}"><div><b>${esc(g.naam)}</b><span>${SOORTEN[g.soort].naam}</span></div></button>`).join('')}</div><div class="row"><button class="btn ghost" onclick="$('#dlg').hidden=true">Terug</button></div>`,
+      {onclick: e => { const c = e.target.closest('.choice'); if(c) ouderslot(lijst.find(g=>g.soort===c.dataset.k)); }});
+  };
+}
+function openGekko(soort, wissel){
+  S = load(soort); zetSoort(); try{ localStorage.setItem('gekko.actief', soort); }catch(_){}
+  show('sSpel'); $('#dlg').hidden = true;
+  const d = S.dagIdx; tick(); render();
+  if(d === S.dagIdx){ if(wissel) verschilTip(); else ochtendMelding(true); }
+}
+// Een tweede terrarium, met een andere soort.
+function tweedeGekko(soort){
+  const nm = SOORTEN[soort].naam, eigen = S && S.naam ? esc(S.naam) : 'je gekko';
+  dlg(`<h2>Ook een ${nm}? 🦎🦎</h2>
+    ${expert(`<b>Twee gekko's betekent twee terrariums.</b> Ze mogen nooit samen in één bak. Ze leven allebei liever alleen, en ze hebben heel andere warmte, vocht en voer nodig.`)}
+    ${expert(`Je zorgt dan elke dag voor <b>twee</b> dieren. Allebei op tijd eten, water en schoonmaken, ook als je even geen zin hebt. En allebei kunnen ze 15 tot 20 jaar oud worden.`)}
+    ${expert(`Het leuke: zo kun je goed zien hoe anders ze zijn. Met de knop 🔁 ga je van het ene terrarium naar het andere. In je expertboek staat een lijst met de verschillen.`,'good')}
+    <div class="row"><button class="btn ghost" id="tgNee">Nee, alleen ${eigen}</button><button class="btn" id="tgJa">Ja, ik zorg voor allebei</button></div>`,
+    {onclick: e => {
+      if(e.target.id==='tgNee'){ $('#dlg').hidden = true; return; }
+      if(e.target.id==='tgJa'){ if(S && S.naam) save(); S = nieuweStaat(); startSoort(soort); stapTerrarium(); }
+    }});
+}
+function wissel(){
+  if(!S || !S.naam) return;
+  const ander = andereSoort();
+  if(andereGekko()){ save(); openGekko(ander, true); }
+  else tweedeGekko(ander);
+}
+$('#bWissel').onclick = wissel;
+function verschilTip(){
+  const o = andereGekko(); if(!o) return;
+  S.vIdx = ((S.vIdx||0) + 1) % VERSCHILLEN.length; save();
+  const v = VERSCHILLEN[S.vIdx];
+  dlg(`<h2>Hallo ${esc(S.naam)}! 🔁</h2><p>Je bent nu bij je ${D.naam}. Let op, die is anders dan ${esc(o.naam)}!</p>
+    <div class="card"><b>${v[0]}</b><span>🦎 <span style="font-weight:800">Wimpergekko:</span> ${v[1]}</span><br><span>🐆 <span style="font-weight:800">Luipaardgekko:</span> ${v[2]}</span></div>
+    <div class="row"><button class="btn ghost" onclick="boek('verschil')">Alle verschillen</button><button class="btn" onclick="sluit()">Oké</button></div>`);
 }
 // Een gekko geef je niet zomaar weg: eerst een verhaaltje, dan een oké van papa of mama.
 function checkVerhaal(t){
@@ -113,8 +162,8 @@ function ouderCode(oud, verhaal){
       if(e.target.id==='ocNee'){ $('#dlg').hidden = true; return; }
       if(e.target.id==='ocJa'){
         const vorige = {naam:oud.naam, soort:oud.soort||'wimper', dagen:oud.dag, gewicht:oud.gewicht, verhaal, datum:new Date().toLocaleDateString('nl-NL')};
-        try{ localStorage.removeItem(KEY); }catch(_){}
-        S = nieuweStaat(); S.vorige = [...(oud.vorige||[]), vorige]; S.sterren = oud.sterren||0; S.weetjes = oud.weetjes||{}; zetSoort(); stapSoort();
+        try{ localStorage.removeItem(keyVan(oud.soort)); }catch(_){}
+        S = nieuweStaat(); S.vorige = [...(oud.vorige||[]), vorige]; S.sterren = oud.sterren||0; S.weetjes = oud.weetjes||{}; startSoort(oud.soort||'wimper'); stapTerrarium();
       }
     }});
 }
@@ -127,6 +176,11 @@ function fullscreen(){
 }
 
 // ---------- opzetten ----------
+function startSoort(k){
+  S.soort = k; zetSoort();
+  S.gewicht = D.start; S.log = [{dag:1, g:D.start}]; S.morph = D.morph; S.bodem = D.bodem;
+  if(isLP()) S.luchtvocht = 35;
+}
 function stapSoort(){
   let h = `<h2>Welke gekko wil je?</h2><p>Allebei leuke gekko's, maar ze hebben heel andere verzorging nodig. Lees goed!</p><div class="big3" style="grid-template-columns:1fr 1fr">
     <button class="choice" data-k="wimper"><img src="art/g_flame_loop.webp" alt=""><b>Wimpergekko</b><span>Klimt in een hoog terrarium. Eet vooral een papje van poedervoer, insecten mogen erbij. Elke avond sproeien.</span></button>
@@ -140,18 +194,13 @@ function stapSoort(){
       ? expert('Let op: een luipaardgekko eet <b>alleen levende insecten</b>, zoals krekels, kakkerlakken en meelwormen. Er bestaat geen papje voor. Vind jij dat oké, en papa en mama ook?')
       : expert('Een wimpergekko eet vooral een papje van poedervoer. Insecten mogen erbij, maar hoeven niet elke dag.'))
       + `<div class="row"><button class="btn" id="bDoor">Ik kies de ${k==='luipaard'?'luipaardgekko':'wimpergekko'}</button></div>`;
-    $('#bDoor').onclick = () => {
-      S.soort = k; zetSoort();
-      S.gewicht = D.start; S.log = [{dag:1, g:D.start}]; S.morph = D.morph; S.bodem = D.bodem;
-      if(isLP()){ S.luchtvocht = 35; }
-      stapTerrarium();
-    };
+    $('#bDoor').onclick = () => { startSoort(k); stapTerrarium(); };
   }});
 }
 function stapTerrarium(){
   let h = `<h2>Stap 1: Welk terrarium?</h2><p>Je gekko woont hier misschien wel 15 jaar. Kies goed!</p><div class="choices">`;
   for(const [k,t] of Object.entries(D.TERRARIA)) h += `<button class="choice" data-k="${k}"><div class="em">${t.em}</div><div><b>${t.naam}</b></div></button>`;
-  h += `</div><div id="uitleg"></div><div class="row"><button class="btn ghost" id="bSoort">Terug: andere gekko</button></div>`;
+  h += `</div><div id="uitleg"></div><div class="row">${['wimper','luipaard'].some(k => (load(k)||{}).naam) ? '' : '<button class="btn ghost" id="bSoort">Terug: andere gekko</button>'}</div>`;
   dlg(h, {onclick: e => {
     if(e.target.id==='bSoort') return stapSoort();
     const b = e.target.closest('.choice'); if(!b) return;
@@ -334,6 +383,7 @@ function render(){
     gekPos = {l:nl, t:nt, soort:D.id};
   } else gekPos = null;
 
+  $('#bWissel').hidden = !S.naam;
   $('#cNaam').textContent = S.naam ? `🦎 ${S.naam}` : 'Nieuw terrarium';
   $('#cDag').textContent = `Dag ${S.dag} · ${S.fase==='dag'?'☀️ overdag':'🌙 avond'}`;
   renderMeters(); renderActs();
@@ -516,7 +566,7 @@ function insecten(){
       if(e.target.id==='bGeef'){
         S.t.insect = {soort, kalk, tijd: S.fase==='avond' ? Date.now() : 0, over: soort==='krekels' && kans(.3)}; S.w.insecten++; S.stats.insect++;
         let txt = '';
-        if(S.fase==='dag') txt += `<p>${esc(S.naam)} slaapt. ${soort==='krekels'?'De krekels kruipen nu door het terrarium en houden '+hij()+' wakker.':'De meelwormen kruipen in de bodem weg.'}</p>`;
+        if(S.fase==='dag') txt += `<p>${esc(S.naam)} slaapt. ${soort==='krekels'?'De krekels kruipen nu door het terrarium en houden '+hem()+' wakker.':'De meelwormen kruipen in de bodem weg.'}</p>`;
         else { S.t.eetMoment = true; S.t.eetTijd = Date.now(); txt += `<p>Kijk! ${esc(S.naam)} ziet de ${soort==='krekels'?'krekels':'meelwormen'} bewegen…</p>`; }
         if(S.fase==='dag') S.stress = clamp(S.stress+8,0,100);
         if(!kalk) txt += expert('Zonder kalk missen de botten belangrijke stoffen. Bestuif insecten altijd met kalk.','bad');
@@ -811,6 +861,9 @@ function ochtendMelding(hervat, verslag=[], dagen=1){
   if(S.vervelBezig) h += expert(`${esc(S.naam)} ziet er dof en grijs uit. Vannacht gaat ${hij()} vervellen. Zorg dat het vochtig genoeg is!`);
   if(S.terrarium==='klein' && S.gewicht>=D.kleinMax) h += expert(`${esc(S.naam)} wordt te groot voor het kleine terrarium. Kies bij Inrichten een groter terrarium.`,'bad');
   if(S.dag===10 || S.dag===30) h += leer('groei');
+  const ander = andereGekko();
+  if(ander && kans(.3)){ const v = VERSCHILLEN[Math.floor(Math.random()*VERSCHILLEN.length)];
+    h += `<div class="expert"><div class="av">🔁</div><div><b>Verschil met ${esc(ander.naam)}: ${v[0]}</b><br>Wimpergekko: ${v[1]}<br>Luipaardgekko: ${v[2]}</div></div>`; }
   if(S.event && isLP()) return eventLP(h);
   if(S.event){
     const heet = S.event==='hitte';
@@ -882,7 +935,7 @@ function uitdaging(){
 
 // ---------- expertboek ----------
 function boek(tab){
-  const tabs = [['weetjes','Weetjes'],['reptielen','Andere reptielen'],['groei','Groeilijn'],['spullen','Boodschappen'],['ouders','Voor papa en mama']];
+  const tabs = [['weetjes','Weetjes'],['verschil','Verschillen'],['reptielen','Andere reptielen'],['groei','Groeilijn'],['spullen','Boodschappen'],['ouders','Voor papa en mama']];
   let h = `<h2>📖 ${D.Naam}-expertboek</h2><div class="tabs">${tabs.map(([k,n])=>`<button class="${k===tab?'on':''}" data-t="${k}">${n}</button>`).join('')}</div>`;
   if(tab==='weetjes'){
     const ids = Object.keys(D.WEETJES), n = Object.keys(S.weetjes).length;
@@ -896,6 +949,11 @@ function boek(tab){
     h += `</div>`;
   }
   if(tab==='groei') h += groeiSvg();
+  if(tab==='verschil'){
+    h += `<p class="small">Een wimpergekko en een luipaardgekko zijn allebei gekko's, maar ze leven heel anders.</p><table class="shop"><tr><td></td><td><b>🦎 Wimpergekko</b></td><td><b>🐆 Luipaardgekko</b></td></tr>`;
+    VERSCHILLEN.forEach(v => h += `<tr><td><b>${v[0]}</b></td><td>${v[1]}</td><td>${v[2]}</td></tr>`);
+    h += `</table>`;
+  }
   if(tab==='spullen'){
     const lijst = ['terrarium','bodem', ...D.ITEM_VOLGORDE.filter(heeft), 'spuit', ...(isLP()?[]:['poeder']),'kalk','weegschaal', ...(S.stats.insect||isLP()?['insecten']:[])];
     const naam = k => k==='terrarium'?'Terrarium ('+D.TERRARIA[S.terrarium].naam+')':k==='bodem'?'Bodem ('+D.BODEMS[S.bodem].naam+')':D.ITEMS[k]?D.ITEMS[k].naam:({spuit:'Plantenspuit',poeder:'Poedervoer',kalk:'Kalkpoeder',weegschaal:'Keukenweegschaal',insecten:isLP()?'Insecten (elke week nieuwe!)':'Insecten'})[k];

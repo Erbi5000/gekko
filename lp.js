@@ -203,7 +203,7 @@ function insectenLP(){
         S.t.gevoerd = true; S.w.insecten++; S.stats.insect++;
         if(soort==='wasmot') S.w.wasmot = (S.w.wasmot||0)+1;
         let txt = '';
-        if(!avond){ S.stress = clamp(S.stress+8,0,100); txt += `<p>${esc(S.naam)} slaapt. ${soort==='krekels'||soort==='dubia'?'De insecten kruipen door het terrarium en houden '+hij()+' wakker.':'De insecten liggen klaar voor vanavond.'}</p>`; }
+        if(!avond){ S.stress = clamp(S.stress+8,0,100); txt += `<p>${esc(S.naam)} slaapt. ${soort==='krekels'||soort==='dubia'?'De insecten kruipen door het terrarium en houden '+hem()+' wakker.':'De insecten liggen klaar voor vanavond.'}</p>`; }
         else { S.t.eetMoment = true; txt += `<p>Kijk! ${esc(S.naam)} ziet de insecten bewegen…</p>`; }
         if(!kalk && !heeft('kalkbak')) txt += expert('Zonder kalk worden de botten zacht. Bestuif de insecten met kalk, of zet een kalkschaaltje neer.','bad');
         else if(!kalk) txt += expert('Niet bestoven, maar er staat wel een kalkschaaltje. Bestuiven is nog beter.');
@@ -410,7 +410,7 @@ function opHand(){
   const n = esc(S.naam);
   dlg(`<h2>Op je hand</h2><p>${n} is ${tamTekst()}. Wat doe je?</p><div class="choices">
     <button class="choice" data-k="wennen"><div class="em">🖐️</div><div><b>Hand stil in het terrarium leggen</b><span>${hij()==='zij'?'Ze':'Hij'} mag zelf komen ruiken.</span></div></button>
-    <button class="choice" data-k="rustig"><div class="em">🤲</div><div><b>Hand ervoor houden</b><span>Laat ${hij()} zelf op je hand lopen.</span></div></button>
+    <button class="choice" data-k="rustig"><div class="em">🤲</div><div><b>Hand ervoor houden</b><span>Laat ${hem()} zelf op je hand lopen.</span></div></button>
     <button class="choice" data-k="boven"><div class="em">🫳</div><div><b>Snel van boven pakken</b></div></button>
     <button class="choice" data-k="staart"><div class="em">🫴</div><div><b>Bij de staart pakken</b></div></button>
     </div><div id="hUit"></div><div class="row"><button class="btn ghost" onclick="sluit()">Klaar</button></div>`,
@@ -422,7 +422,7 @@ function opHand(){
       if(S.fase==='dag'){
         S.stress = clamp(S.stress+12,0,100);
         t += expert(n+' lag te slapen en schrikt wakker. Overdag kun je '+(hij()==='zij'?'haar':'hem')+' beter met rust laten.','bad');
-        if(k!=='staart' && S.tam<50 && kans(.3)){ t += bijt('Hij was nog half in slaap en schrok.'); document.querySelectorAll('.choice').forEach(x=>x.disabled=true); $('#hUit').innerHTML = t; save(); render(); return; }
+        if(k!=='staart' && S.tam<50 && kans(.3)){ t += bijt(''+Hij()+' was nog half in slaap en schrok.'); document.querySelectorAll('.choice').forEach(x=>x.disabled=true); $('#hUit').innerHTML = t; save(); render(); return; }
       }
       if(k==='wennen'){
         if(S.t.hand>1){ S.stress = clamp(S.stress+3,0,100); t += expert('Eén keer per avond is genoeg. Anders wordt het te druk voor '+(hij()==='zij'?'haar':'hem')+'.'); }
@@ -447,7 +447,7 @@ function opHand(){
       }
       if(k==='boven'){
         S.stress = clamp(S.stress+20,0,100); S.tam = Math.max(0, S.tam-10);
-        if(kans(S.tam<50?.6:.3)) t += bijt('Van boven pakken voelt voor een klein dier als een roofvogel. Hij was bang.');
+        if(kans(S.tam<50?.6:.3)) t += bijt('Van boven pakken voelt voor een klein dier als een roofvogel. '+Hij()+' was bang.');
         else t += expert(n+' schrikt enorm en springt weg! Van boven pakken voelt voor een klein dier als gevaar.','bad');
         t += leer('hand');
       }

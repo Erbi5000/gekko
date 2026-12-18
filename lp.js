@@ -138,7 +138,7 @@ function hintLP(){
   if(!S.naam) return 'Richt eerst het terrarium in.';
   const z = Object.keys(S.ziek);
   if(z.length && !Object.values(S.ziek).every(x=>x.beh)) return `${n} ziet er niet goed uit. ${D.ZIEKTES[z[0]].teken}`;
-  if(S.lampKapot) return 'De warmtelamp is kapot! Het is te koud in het terrarium.';
+  if(S.lampKapot) return 'De warmtelamp is kapot! Haal de oude eruit en zet een nieuwe erin bij Inrichten.';
   if(S.vervelBezig) return `${n} gaat vervellen. Is het mos in de vochtige schuilplaats nat?`;
   if(S.fase==='dag'){
     if(S.poep.length) return 'Er ligt poep in de poephoek. Even opruimen?';
@@ -310,6 +310,7 @@ function nachtLP(){
   if(S.vies>=3 && S.stress>45) nieuw('mondrot');
   if(S.kou>=5 || S.natN>=3 || S.koud>=2) nieuw('long');
   if((S.bodem==='kalkzand' || heeft('grind')) && S.dag>4 && kans(.12)) nieuw('verstopt');
+  else if(S.bodem==='zand' && S.dag>4 && ins && !(heeft('voerbak') && ins.soort!=='krekels' && ins.soort!=='dubia') && kans(isBaby()?.03:.01)) nieuw('verstopt');
   if(heeft('warmtesteen') && kans(.15)) nieuw('brand');
   S.dennen = heeft('dennenschors') ? (S.dennen||0)+1 : 0;
   if(S.dennen >= 4) nieuw('geur');

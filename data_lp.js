@@ -37,6 +37,7 @@ const TERRARIA_LP = {
 const BODEMS_LP = {
   lei:     {naam:'Leisteen-tegels',      em:'⬛', tex:'art/lp_t_lei.webp',     goed:true,  uitleg:'Goed! Makkelijk schoon te maken, en de gekko kan niets inslikken. De tegels moeten wel goed vast liggen.'},
   aarde:   {naam:'Zand met aarde',       em:'🟫', tex:'art/lp_t_aarde.webp',   goed:true,  uitleg:'Goed! Stevige grond waar hij een beetje in kan graven, net als in de natuur.'},
+  zand:    {naam:'Woestijnzand (fijn speelzand)', em:'🟨', tex:'art/lp_t_zand.webp', goed:true, oordeel:'kan', uitleg:'Kan, voor een grotere gekko. Het LICG noemt fijn zand als bodem. Maar sommige dierenartsen raden los zand af: als de gekko zand binnenkrijgt bij het jagen, kan zijn buik verstopt raken. Voor een baby liever niet. Tip: geef meelwormen in een voerbak.'},
   papier:  {naam:'Keukenpapier',         em:'⬜', tex:'art/lp_t_papier.webp',  goed:true,  uitleg:'Kan, vooral even, bijvoorbeeld voor een baby of een zieke gekko. Makkelijk, maar niet zo natuurlijk.'},
   kalkzand:{naam:'Gekleurd kalkzand',    em:'🟧', tex:'art/lp_t_kalkzand.webp',goed:false, uitleg:'Niet doen! Het wordt verkocht voor reptielen, maar de gekko likt het op. Dan raakt zijn buik verstopt.'}
 };
@@ -47,7 +48,7 @@ const WEETJES_LP = {
   lp_oogleden:  ['Wel oogleden!','Anders dan de wimpergekko kan een luipaardgekko zijn ogen dichtdoen. Hij slaapt met zijn ogen dicht.'],
   lp_plakpoot:  ['Geen plakpootjes','Een luipaardgekko kan niet tegen glas op lopen. Hij heeft nageltjes in plaats van plakpootjes.'],
   lp_terrarium: ['Liggend terrarium','Ze lopen op de grond. Een volwassen gekko heeft minstens een halve vierkante meter vloer nodig, en 40 cm hoogte.'],
-  lp_bodem:     ['Geen los zand','Los zand of kalkzand kan de gekko inslikken. Tegels, papier of stevige zand-aarde zijn beter.'],
+  lp_bodem:     ['Zand of niet?','Gekleurd kalkzand is fout: de gekko likt het op. Over gewoon fijn zand zijn de bronnen het oneens. Het LICG vindt het goed, sommige dierenartsen raden het af. Voor een baby kun je beter tegels of papier nemen.'],
   lp_warmtelamp:['Warm en koel','Onder de lamp is het overdag 30 tot 35 °C, aan de andere kant 25 °C. Zo kiest de gekko zelf waar hij ligt. Een gekko heeft warmte nodig om te verteren.'],
   lp_temp:      ['\'s Nachts koeler','\'s Nachts gaat de lamp uit. 20 tot 25 °C is dan goed.'],
   lp_vocht:     ['Droog terrarium','Een luipaardgekko komt uit een droog gebied. Het terrarium mag niet nat zijn. Alleen in de vochtige schuilplaats is het nat.'],
@@ -95,7 +96,7 @@ const ZIEKTES_LP = {
   mondrot: {naam:'Mondrot',             teken:'Witte of gele smurrie bij zijn bek.', oorzaak:'Stress en een vies terrarium.', help:'Schoonmaken, rust, en de dierenarts geeft medicijnen.', ernst:35},
   long:    {naam:'Longontsteking',      teken:'Hij ademt moeilijk en heeft slijm bij zijn neus.', oorzaak:'Te koud, of een nat terrarium.', help:'Een warmtelamp, en het terrarium droog houden. De dierenarts geeft medicijnen.', ernst:40},
   legnood: {naam:'Legnood',             teken:'Dikke buik, maar ze kan haar eitjes niet kwijt.', oorzaak:'Geen vochtige schuilplaats of te weinig kalk.', help:'Een vochtige schuilplaats en genoeg kalk. De dierenarts helpt.', ernst:45},
-  verstopt:{naam:'Verstopping',         teken:'Hij poept niet en heeft een dikke buik.', oorzaak:'Hij heeft zand of steentjes ingeslikt.', help:'Geen los kalkzand of grind. Tegels, papier of zand-aarde zijn beter. De dierenarts helpt.', ernst:35},
+  verstopt:{naam:'Verstopping',         teken:'Hij poept niet en heeft een dikke buik.', oorzaak:'Hij heeft zand of steentjes ingeslikt.', help:'Geen kalkzand of grind, en voor een baby ook geen los zand. Tegels, papier of zand-aarde zijn veiliger. De dierenarts helpt.', ernst:35},
   brand:   {naam:'Brandwond',           teken:'Een rode, kale plek op zijn buik.', oorzaak:'Hij lag op de warmtesteen.', help:'Warmtesteen eruit, een warmtelamp erboven. De dierenarts verzorgt de wond.', ernst:35},
   geur:    {naam:'Last van geurstoffen',teken:'Hij is sloom en ademt moeilijk.', oorzaak:'Dennenschors geeft geurige oliën af.', help:'Dennenschors eruit.', ernst:30},
   darm:    {naam:'Buikpijn en dunne poep', teken:'Dunne, vieze poep en hij eet minder.', oorzaak:'Bacteriën uit een vieze voerbak.', help:'De voerbak na elke maaltijd afwassen met heet water.', ernst:25},

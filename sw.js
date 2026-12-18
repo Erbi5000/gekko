@@ -1,5 +1,5 @@
 // Bij elke update CACHE ophogen.
-const CACHE = 'gekko-v12';
+const CACHE = 'gekko-v14';
 const FILES = [
   './',
   'index.html',
@@ -72,6 +72,7 @@ const FILES = [
   'art/lp_t_aarde.webp',
   'art/lp_t_kalkzand.webp',
   'art/lp_t_lei.webp',
+  'art/lp_t_zand.webp',
   'art/lp_t_papier.webp',
   'art/lp_z_dik.webp',
   'art/lp_z_mager.webp',

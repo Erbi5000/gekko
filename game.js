@@ -219,7 +219,7 @@ function stapBodem(){
     const b = e.target.closest('.choice'); if(!b) return;
     const k = b.dataset.k, t = D.BODEMS[k]; S.bodem = k;
     document.querySelectorAll('.choice').forEach(c=>c.classList.toggle('sel', c===b));
-    $('#uitleg').innerHTML = expert(t.uitleg, t.goed?'good':'bad') + (k==='zand'||k==='kalkzand'?leer('bodem'):'') +
+    $('#uitleg').innerHTML = expert(t.uitleg, t.oordeel==='kan'?'':t.goed?'good':'bad') + (k==='zand'||k==='kalkzand'?leer('bodem'):'') +
       `<div class="row">${t.goed?'':'<button class="btn ghost" id="bAnders">Toch iets anders kiezen</button>'}<button class="btn" id="bDoor">${t.goed?'Verder':'Ik kies dit toch'}</button></div>`;
     $('#bDoor').onclick = () => { show('sSpel'); render(); stapInrichten(true); };
     if($('#bAnders')) $('#bAnders').onclick = stapBodem;
@@ -237,7 +237,7 @@ function stapInrichten(eerste){
   h += `<div class="row"><button class="btn" id="bKlaar">${eerste?'Klaar! Nu een gekko kiezen':'Klaar'}</button></div>`;
   dlg(h, {onclick: e => {
     const b = e.target.closest('.item');
-    if(b){ const id=b.dataset.id; S.items[id] = !S.items[id]; if(!S.items[id]) delete S.items[id];
+    if(b){ const id=b.dataset.id; S.items[id] = !S.items[id]; if(!S.items[id]) delete S.items[id]; if(id==='spot' && S.items[id]) S.lampKapot = false;
       b.classList.toggle('on', heeft(id)); b.querySelector('.v').textContent = heeft(id)?'✓ erin':'';
       const oo = D.ITEMS[id].oordeel || 'goed';
       let ex = heeft(id) ? expert(D.ITEMS[id].uitleg, oo==='goed'?'good':oo==='fout'?'bad':'') : expert(D.ITEMS[id].naam+' is eruit.' + (D.ITEMS[id].oordeel==='fout'?' Goede keus!':''), D.ITEMS[id].oordeel==='fout'?'good':'');
@@ -297,8 +297,9 @@ function stapKies(){
     S.morph = b.dataset.k;
     document.querySelectorAll('.choice').forEach(c=>c.classList.toggle('sel', c===b));
     $('#uitleg').innerHTML = expert(isLP() ? 'Baby\'s hebben brede strepen. Als ze groeien, worden de strepen stippen.' : 'Baby\'s hebben nog vale kleuren. Als ze groeien, worden de kleuren feller.') + leer('solitair') + (isLP()?leer('strepen'):'') +
-      `<p style="margin-top:12px"><b>Hoe heet je gekko?</b></p><input class="namein" id="nm" maxlength="16" placeholder="Bedenk een naam" autocomplete="off">
+      `<p style="margin-top:12px"><b>Hoe heet je gekko?</b></p><input class="namein" id="nm" maxlength="16" placeholder="Bedenk een naam" autocomplete="off" enterkeyhint="done">
        <div class="row"><button class="btn" id="bStart">Welkom thuis!</button></div>`;
+    $('#nm').addEventListener('keydown', ev => { if(ev.key==='Enter' || ev.keyCode===13){ ev.preventDefault(); $('#nm').blur(); $('#bStart').click(); } });
     $('#bStart').onclick = () => {
       const n = $('#nm').value.trim(); if(!n){ $('#nm').focus(); toast('Bedenk eerst een naam!'); return; }
       S.naam = n.slice(0,16); S.t = {}; S.dagIdx = dagIndex(); if(!TEST && faseNu()==='avond') naarAvond(true); save(); render();

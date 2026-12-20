@@ -26,7 +26,7 @@ function gekkoFilterLP(){
   }
   return f.join(' ');
 }
-function gekkoBreedteLP(){ return 175*Math.cbrt(S.gewicht/60) * (isBaby()?1.1:1); }
+function gekkoBreedteLP(){ return Math.max(95, 175*Math.cbrt(S.gewicht/60) * (isBaby()?1.1:1)); }
 function voerDagLP(){
   const sinds = S.dag - (S.laatsteVoer||0);
   return isBaby() || S.gewicht < 20 || (S.gewicht < D.volw ? sinds >= 2 : sinds >= 3);
@@ -67,7 +67,7 @@ function plekLP(){
   const w = gekkoBreedte();
   const vloer = (x, yb, pose, flip=false) => ({pose, x, y: yb - w*(isBaby()?.40:LP_ASP[pose])/2 + 3, flip, rot:0});
   if(S.fase==='dag'){
-    const hol = (id, x, y) => ({verstopt:true, x:x+off(id).dx, y:y+off(id).dy});
+    const hol = (id, x, y) => ({verstopt:true, hol:id, x:x+off(id).dx, y:y+off(id).dy});
     if(heeft('grot')) return hol('grot', 647, 850);
     if(heeft('kurk')) return hol('kurk', 210, 850);
     if(heeft('lego')) return hol('lego', 642, 855);
@@ -89,13 +89,13 @@ function plekLP(){
 }
 
 function gekkoHtml(p, nacht){
-  if(p.verstopt) return `<div class="zzz" style="left:${pctX(p.x)};top:${pctY(p.y-40)}">z z z</div>`;
+  if(p.verstopt) return zzzHtml(p);
   const w = gekkoBreedte();
   const tr = `translate(-50%,-50%) ${p.flip?'scaleX(-1)':''} rotate(${p.flip?-p.rot:p.rot}deg)`;
   const geenStaart = isLP() ? S.staart===false : (!S.staart && !(S.morph==='flame' && !isBaby()));
   const clip = geenStaart ? `clip-path:inset(0 ${p.flip?'0 0 46%':'46% 0 0'});` : '';
   const tril = S.ziek.rachitis ? ' trilt' : '';
-  const licht = nacht ? ' brightness(.78) saturate(.85)' : '';
+  const licht = nacht && !zoomAan ? ' brightness(.78) saturate(.85)' : '';
   return `<img class="gek${tril}" src="${gekkoSprite(p.pose)}" style="left:${pctX(p.x)};top:${pctY(p.y)};width:${pctW(w)};transform:${tr};filter:${gekkoFilter()}${licht} drop-shadow(0 3px 3px rgba(0,0,0,.35));${clip}" alt="">`;
 }
 
@@ -195,6 +195,7 @@ function verplaatsStop(){
   if(S) save(); render();
 }
 function verplaatsStart(eerste){
+  zoomAan = false;
   verplaats = true; S.pos = S.pos || {};
   $('#dlg').hidden = true; render();
   const sc = $('#scene');
@@ -578,3 +579,50 @@ function opHand(){
       $('#hUit').innerHTML = t; document.querySelectorAll('.choice').forEach(x=>x.disabled=true); save(); render();
     }});
 }
+
+// ---- Kijken: gluren in de schuilplek, inzoomen en rode zaklamp ----
+let zoomAan = false;
+function zzzHtml(p){
+  const kan = p.hol && S.naam && !verplaats;
+  return `<div class="zzz${kan?' gluur':''}" style="left:${pctX(p.x)};top:${pctY(p.y-40)}">${kan?'<span class="oog">👀</span>':''}z z z</div>`;
+}
+function zoomLaag(h, nacht){
+  const btn = S.naam && !verplaats ? `<button class="zoomknop" id="bZoom" title="${zoomAan?'Uitzoomen':nacht?'Zaklamp met rood licht':'Inzoomen'}">${zoomAan?'✕':nacht?'🔦':'🔍'}</button>` : '';
+  if(!zoomAan || !S.naam) return `<div class="zl">${h}</div>${btn}`;
+  const p = plek(), s = 2.2;
+  const px = (p.x - CX0)/CW*100, py = (p.y - CY0)/CH*100;
+  const tx = clamp(50 - s*px, 100 - s*100, 0), ty = clamp(50 - s*py, 100 - s*100, 0);
+  const rood = nacht ? `<div class="roodlicht" style="background:radial-gradient(circle at ${tx + s*px}% ${ty + s*py}%,rgba(255,60,40,.20) 0,rgba(255,40,30,.12) 22%,rgba(20,0,0,.62) 48%)"></div>` : '';
+  return `<div class="zl" style="transform-origin:0 0;transform:translate(${tx}%,${ty}%) scale(${s})">${h}</div>${rood}${btn}`;
+}
+function zoomWissel(){
+  if(!S || !S.naam) return;
+  if(!zoomAan && plek().verstopt){ toast(`${S.naam} slaapt in de schuilplek. Tik op 👀 om voorzichtig te gluren.`); return; }
+  zoomAan = !zoomAan;
+  if(zoomAan && S.fase==='avond' && !S.zaklampUitleg){ S.zaklampUitleg = true; save(); toast('Rood licht stoort veel minder dan een gewone lamp. Echte houders kijken zo ’s avonds.'); }
+  render();
+}
+const SLAAP = {
+  wimper: () => 'Wimpergekko’s slapen overdag. Pas als het donker wordt, gaan ze op pad. Til de schuilplek niet op: dan schrikt hij wakker.',
+  luipaard: () => 'Luipaardgekko’s slapen overdag in een holletje en komen ’s avonds tevoorschijn.' + (plek().hol==='vochtig' ? ' In de vochtige schuilplek ligt hij graag als hij bijna gaat vervellen.' : ''),
+  baard: () => S.winter ? 'Hij houdt winterrust. Dan slaapt een baardagaam weken lang heel veel en eet hij bijna niets. Dat is normaal.' : 'Een baardagaam slaapt ’s nachts, net als jij. Soms slapen ze in een gekke houding, zelfs rechtop tegen een steen.',
+  slang: () => 'Korenslangen slapen overdag opgerold in een holletje. Een slang heeft geen oogleden: ook als hij slaapt, zijn zijn ogen open!'
+};
+function gluren(){
+  const p = plek(); if(!p.verstopt || !p.hol) return;
+  S.t.gluur = (S.t.gluur||0) + 1;
+  const hem = hij()==='zij' ? 'haar' : 'hem';
+  const img = D.gen ? `art/${spriteNaam(D.id==='slang' ? 'rol' : 'rust')}.webp` : gekkoSprite('rust');
+  const filt = (D.gen ? filterX() : gekkoFilter()) + ' brightness(.82)';
+  let t;
+  if(S.t.gluur > 3){ S.stress = clamp(S.stress+6, 0, 100); t = expert(`Nu is het genoeg. ${esc(S.naam)} wordt onrustig als je steeds komt kijken. Laat ${hem} lekker slapen.`, 'bad'); }
+  else t = expert((SLAAP[D.id]||(()=>''))());
+  dlg(`<h2>Even gluren 👀</h2><div class="gluurkijk"><img src="${img}" style="filter:${filt}" alt=""></div>
+    <p>Je kijkt heel voorzichtig in de schuilplek. Daar ligt ${esc(S.naam)}${D.id==='slang'?', opgerold':''}. Sssst…</p>${t}
+    <div class="row"><button class="btn" onclick="sluit()">Laat ${hem} slapen</button></div>`);
+  save();
+}
+document.getElementById('scene').addEventListener('click', e => {
+  if(e.target.closest && e.target.closest('#bZoom')) return zoomWissel();
+  if(e.target.closest && e.target.closest('.gluur')) return gluren();
+});

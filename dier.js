@@ -69,9 +69,9 @@ const aspX = pose => ASP[spriteNaam(pose)] || .45;
 function breedteX(pose){
   const n = spriteNaam(pose);
   // jonge dieren iets groter getekend dan echt, anders zie je ze niet
-  if(D.id==='baard') return Math.max(n==='xb_voor' ? 40 : 66, (n==='xb_voor' ? 95 : 170)*Math.cbrt(S.gewicht/400));
-  if(D.id==='slang') return Math.max(n==='xs_kop' ? 60 : 72, (n==='xs_jong' ? 190 : n==='xs_kop' ? 130 : 115)*Math.cbrt(S.gewicht/350));
-  return Math.max(26, S.gewicht*13);
+  if(D.id==='baard') return Math.max(n==='xb_voor' ? 52 : 88, (n==='xb_voor' ? 95 : 170)*Math.cbrt(S.gewicht/400));
+  if(D.id==='slang') return Math.max(n==='xs_kop' ? 75 : 92, (n==='xs_jong' ? 190 : n==='xs_kop' ? 130 : 115)*Math.cbrt(S.gewicht/350));
+  return Math.max(36, S.gewicht*13);
 }
 function filterX(){
   const f = [MORPH_FILTER[S.morph]||''];
@@ -86,7 +86,7 @@ const wakker = () => D.actief==='dag' ? S.fase==='dag' : S.fase==='avond';
 function plekX(){
   // pose op de bodem: x = midden, yb = onderkant
   const op = (pz, x, d=.5, flip=false, rot=0) => { const w = breedteX(pz); return {pose:pz, x, y: bodemY(x, d) - w*aspX(pz)/2, flip, rot}; };
-  const hol = id => { const i = ip(id); return {verstopt:true, x:i.mx, y:i.my+10}; };
+  const hol = id => { const i = ip(id); return {verstopt:true, hol:id, x:i.mx, y:i.my+10}; };
   if(D.id==='baard'){
     const w = breedteX('loop');
     if(!wakker() || S.winter){
@@ -135,7 +135,7 @@ function dierHtml(p, nacht){
   const w = breedteX(p.pose), n = spriteNaam(p.pose);
   // de foto's kijken naar rechts; flip = naar links
   const tr = `translate(-50%,-50%) ${p.flip?'scaleX(-1)':''} rotate(${p.flip?-p.rot:p.rot}deg)`;
-  const licht = nacht ? ' brightness(.78) saturate(.85)' : '';
+  const licht = nacht && !zoomAan ? ' brightness(.78) saturate(.85)' : '';
   return `<img class="gek${S.ziek.rachitis?' trilt':''}" src="art/${n}.webp" style="left:${pctX(p.x)};top:${pctY(p.y)};width:${pctW(w)};transform:${tr};filter:${filterX()}${licht} drop-shadow(0 3px 3px rgba(0,0,0,.35))" alt="">`;
 }
 
@@ -163,7 +163,7 @@ function sceneX(nacht, donker){
   h += achter.join('');
   if(S.naam && !(D.id==='slang' && S.weg)){
     const p = plekX();
-    const el = p.verstopt ? `<div class="zzz" style="left:${pctX(p.x)};top:${pctY(p.y-40)}">z z z</div>` : dierHtml(p, nacht);
+    const el = p.verstopt ? zzzHtml(p) : dierHtml(p, nacht);
     lijst.push([p.verstopt ? 9999 : p.na ? p.na : (D.id==='tak' || p.rot ? 9998 : p.y + breedteX(p.pose)*aspX(p.pose)/2), el]);
   }
   // restjes op de bodem

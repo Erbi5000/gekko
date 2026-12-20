@@ -357,15 +357,15 @@ function gekkoFilter(){
   if(isBaby()) f.push('saturate(.8)');
   return f.join(' ');
 }
-function gekkoBreedte(){ if(D.gen) return breedteX('loop'); if(isLP()) return gekkoBreedteLP(); return 215*Math.cbrt(S.gewicht/45) * (isBaby()?1.05:1); }
+function gekkoBreedte(){ if(D.gen) return breedteX('loop'); if(isLP()) return gekkoBreedteLP(); return Math.max(105, 215*Math.cbrt(S.gewicht/45) * (isBaby()?1.05:1)); }
 
 function plek(){
   if(D.gen) return plekX();
   if(isLP()) return plekLP();
   if(S.fase==='dag'){
-    if(heeft('kurkbuis')) return {verstopt:true, x:732+off('kurkbuis').dx, y:600+off('kurkbuis').dy};
-    if(heeft('kokos')) return {verstopt:true, x:526+off('kokos').dx, y:600+off('kokos').dy};
-    if(heeft('lego')) return {verstopt:true, x:754+off('lego').dx, y:585+off('lego').dy};
+    if(heeft('kurkbuis')) return {verstopt:true, hol:'kurkbuis', x:732+off('kurkbuis').dx, y:600+off('kurkbuis').dy};
+    if(heeft('kokos')) return {verstopt:true, hol:'kokos', x:526+off('kokos').dx, y:600+off('kokos').dy};
+    if(heeft('lego')) return {verstopt:true, hol:'lego', x:754+off('lego').dx, y:585+off('lego').dy};
     if(heeft('pothos')) return {pose:'rust', x:520+off('pothos').dx, y:628, flip:false, rot:0};
     if(heeft('bladeren')) return {pose:'rust', x:630+off('bladeren').dx, y:636, flip:false, rot:0};
     return {pose:'rust', x:700, y:630, flip:false, rot:0};
@@ -399,8 +399,7 @@ function render(){
   let h = `<img class="bgimg" src="${sc0.bg}" style="width:${sc0.W/CW*100}%;left:${-CX0/CW*100}%;top:${-CY0/CH*100}%;${donker}" alt="">`;
   h += D.gen ? sceneX(nacht, donker) : isLP() ? sceneLP(nacht, donker) : sceneWimper(nacht, donker);
   h += `<div class="mist" id="mist"></div>`;
-  h += `<div class="hint">${hint()}</div>`;
-  sc.innerHTML = h;
+  sc.innerHTML = zoomLaag(h, nacht) + `<div class="hint">${hint()}</div>`;
   fitScene();
   // gekko loopt rustig naar zijn nieuwe plek
   const g = sc.querySelector('.gek');
@@ -412,10 +411,10 @@ function render(){
 
   $('#bWissel').hidden = !S.naam;
   $('#cNaam').textContent = S.naam ? `${D.em||'🦎'} ${S.naam}` : 'Nieuw terrarium';
-  $('#cDag').textContent = `Dag ${S.dag} · ${S.fase==='dag'?'☀️ overdag':'🌙 avond'}`;
+  $('#cDag').textContent = `Dag ${S.dag} ${S.fase==='dag'?'☀️':'🌙'}`; $('#cDag').title = S.fase==='dag'?'overdag':'avond';
   renderMeters(); renderActs();
   $('#bVolgende').textContent = S.fase==='dag' ? '🌙  Het wordt avond' : `😴  Slapen gaan → dag ${S.dag+1}`;
-  $('#bVolgende').disabled = !S.naam;
+  $('#bVolgende').disabled = !S.naam; $('#bVolgende').classList.toggle('ghost', S.fase==='dag');
   $('#klok').textContent = `⏰ De echte klok loopt ook door. Kom elke dag even kijken, anders mist ${S.naam||'je '+D.naam} ${D.id==='tak'?'haar':'zijn'} verzorging!`;
 }
 function sceneWimper(nacht, donker){

@@ -98,7 +98,7 @@ h1,h2,h3{margin:0;font-weight:900;line-height:1.15}
 .rond .ic{font-size:22px}.rond small{font-size:9.8px;font-weight:800;line-height:1}
 .rond button:active,.zoomknop:active{transform:scale(.95)}
 .scene .zoomknop{position:absolute;right:9px;top:calc(142px + env(safe-area-inset-top));z-index:6;width:62px;height:46px;border-radius:17px;display:grid;place-items:center;font-size:22px;color:#5d3a18;background:linear-gradient(rgba(254,247,235,.95),rgba(246,228,203,.93));border:1.5px solid rgba(255,253,246,.95);box-shadow:0 3px 8px rgba(20,8,0,.4)}
-.dagknop{position:absolute;right:10px;bottom:14px;z-index:6;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:6px 15px;border-radius:21px;font-size:15.5px;font-weight:900;color:#fff8e8;background:linear-gradient(#5668a8,#39467e);border:2px solid rgba(255,250,238,.9);box-shadow:0 3px 9px rgba(20,8,0,.45)}
+.dagknop{position:absolute;left:12px;top:calc(76px + env(safe-area-inset-top));z-index:6;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 15px;border-radius:22px;font-size:15px;font-weight:900;color:#fff8e8;background:linear-gradient(#5668a8,#39467e);border:2px solid rgba(255,250,238,.9);box-shadow:0 3px 9px rgba(20,8,0,.45)}
 .dagknop:active{transform:translateY(2px)}
 
 .meters.kaart{display:grid;grid-template-columns:repeat(4,1fr);padding:7px 4px 7px;position:relative;z-index:1}
@@ -168,7 +168,7 @@ h1,h2,h3{margin:0;font-weight:900;line-height:1.15}
 .tabs{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
 .tabs button{padding:6px 12px;border-radius:10px;background:var(--paper2);font-weight:900}
 .tabs button.on{background:var(--green);color:#fff}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.cards{columns:160px;column-gap:8px}.cards>*{break-inside:avoid;margin-bottom:8px}
 .card{background:#fff;border-radius:12px;padding:8px 10px;border:2px solid var(--edge);font-size:15px;font-weight:600}
 .card b{display:block;font-size:16px;font-weight:900}
 .card.locked{background:#ece6d6;color:#8b8370;text-align:center;font-size:26px;display:grid;place-items:center;min-height:70px}
@@ -176,7 +176,7 @@ table.shop{width:100%;border-collapse:collapse;font-size:16px}
 table.shop td{padding:4px 6px;border-bottom:1px solid #e3d8bd}
 table.shop input{width:80px;padding:4px 6px;border-radius:8px;border:2px solid var(--edge);text-align:right}
 .belly{display:block;margin:6px auto;max-height:46vh;max-width:100%}
-.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--paper);border-radius:14px;padding:10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:30;max-width:92vw;text-align:center;font-weight:800}
+.toast{position:fixed;left:50%;top:130px;transform:translateX(-50%);background:var(--paper);border-radius:14px;padding:10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:30;max-width:92vw;text-align:center;font-weight:800}
 .small{font-size:15px;font-weight:600;opacity:.85}
 .vet{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:4/3;margin-top:6px}
 .vet img.bg{width:100%;height:100%;object-fit:cover}
@@ -279,7 +279,7 @@ table.shop input{width:80px;padding:4px 6px;border-radius:8px;border:2px solid v
   .nav button{padding:9px 2px 10px}.nav img{height:40px;max-width:60px}.nav small{font-size:15.5px}
   .naamkaart{left:18px;top:18px}.naamkaart .rondje{width:84px;height:84px}.kn{padding:9px 22px 10px 34px}.kn b{font-size:27px}.kn small{font-size:17px}
   .rond{right:16px;top:16px;gap:12px}.rond button{width:86px;height:80px}.rond .ic{font-size:32px}.rond small{font-size:13.5px}.scene .zoomknop{right:16px;top:200px;width:86px;height:62px;font-size:30px}
-  .dagknop{right:18px;bottom:20px;font-size:19px;min-height:54px;padding:8px 22px;border-radius:27px}
+  .dagknop{left:20px;top:114px;font-size:19px;min-height:54px;padding:8px 22px;border-radius:27px}
   .bord{margin-top:-56px;padding:14px 52px 20px}.bord span{font-size:58px}.sub{font-size:20px}
   .dierkaart .rondje{width:84px;height:84px}.dk b{font-size:26px}.dk small,.dk em{font-size:17px}
 }
@@ -302,5 +302,7 @@ table.shop input{width:80px;padding:4px 6px;border-radius:8px;border:2px solid v
   .paneel{padding:8px 10px 7px;gap:6px}.meters.kaart{padding:4px 4px 5px}.boog{width:58px}.mid i{font-size:14px}.mid img{height:16px}.wijzer .mid img:only-child{height:24px}
   .hint{font-size:13.5px;padding:5px 12px}.groep>span{height:62px;gap:2px}.groep img{height:30px}.nav button{padding:4px 2px 5px}.nav img{height:24px}
   .rond small{display:none}.rond{gap:6px}.rond button{width:44px;height:44px;border-radius:15px}.scene .zoomknop{top:109px;width:44px;height:44px;border-radius:15px}
-  .dagknop{min-height:34px;font-size:13.5px;padding:4px 12px;bottom:9px}.naamkaart .rondje{width:50px;height:50px}.kn b{font-size:17px}
+  .dagknop{min-height:38px;font-size:13.5px;padding:4px 12px;top:66px}.naamkaart .rondje{width:50px;height:50px}.kn b{font-size:17px}
 }
+
+.weegt{text-align:center}.weegt img{width:52%;max-width:210px}.weegt div{display:table;margin:-6px auto 4px;padding:3px 20px 4px;border-radius:10px;background:linear-gradient(#cfd8b4,#e2e9cc);border:3px solid #4b4a42;color:#23261c;font-size:32px;font-weight:900}

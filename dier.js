@@ -30,7 +30,7 @@ const KEUZE = {
 // Onderkant van iets op de bodem: d = 0 vooraan, 1 achteraan.
 const MORPH_FILTER = {rood:'hue-rotate(-14deg) saturate(1.6)', hypo:'saturate(.5) brightness(1.18)', amel:'saturate(.55) brightness(1.32) hue-rotate(-10deg)', anery:'grayscale(.92) brightness(.92) contrast(1.1)', bruin:''};
 const ASP = {xb_loop:.417, xb_voor:.744, xb_rust:.307, xb_zwart:.687, xb_eet:.645, xb_baby:.364, xb_jong:.412, xb_vervel:.563, xb_mager:.401,
-  xs_rol:.699, xs_jong:.706, xs_kop:.619, xs_blauw:.641, xs_eet:.729, xs_baby:.715, xs_bult:.661, xt_stok:.348, xt_loop:.448, xt_bruin:.421, xt_baby:.399, xt_vervel:.594};
+  xs_rol:.699, xs_jong:.706, xs_kop:.619, xs_blauw:.641, xs_eet:.729, xs_baby:.715, xs_bult:.661, xt_stok:.348, xt_loop:.448, xt_bruin:.421, xt_baby:.604, xt_vervel:.594};
 function spriteNaam(pose){
   const z = S.ziek || {};
   if(D.id==='baard'){
@@ -87,12 +87,12 @@ function hintX(){
       if(jaagtX()) return `${n} ziet de insecten en rent erop af!`;
       if(!S.t.groente) return `${n} is wakker en warmt op onder de lamp. Tijd voor verse groente!`;
       if(!S.t.insect && insectDag()) return `${n} heeft ook zin in insecten.`;
-      return kijkHintX() || `${n} ligt lekker onder de lamp. Tik op ❓ voor een uitdaging!`;
+      return kijkHintX() || `${n} ligt lekker onder de lamp. Zin in een vraag? Kijk bij Leerschool!`;
     }
     return `De lampen zijn uit. ${n} slaapt${heeft('grot')?' in de grot':''}. Morgen weer!`;
   }
   if(D.id==='slang'){
-    if(S.fase==='dag') return `${n} slaapt in ${zijn()} schuilplek. Niks te doen? Tik op ❓!`;
+    if(S.fase==='dag') return `${n} slaapt in ${zijn()} schuilplek. Niks te doen? Kijk bij Leerschool!`;
     if(muisDag()) return `${n} kruipt rond en proeft de lucht met ${zijn()} tong. Het is tijd voor een muis!`;
     return kijkHintX() || `${n} gaat op verkenning door het terrarium.`;
   }
@@ -361,7 +361,7 @@ function wegX(){
   if(cm) t = expert('Je meet haar zonder haar aan te raken, met een liniaal naast het takje. Een wandelende tak groeit alleen als ze vervelt.');
   if(D.id==='slang' && S.dag - (S.laatsteVoer||-9) < 2) t += expert('Hij heeft net gegeten. Na het eten liever 2 dagen niet oppakken!','bad');
   save(); render();
-  dlg(`<h2>${cm?'Meten 📏':'Wegen ⚖️'}</h2>${cm?'':`<div style="position:relative;text-align:center"><img src="art/s_weegschaal.webp" alt="" style="width:60%"><div style="position:absolute;left:0;right:0;bottom:16%;font-size:38px;font-weight:900">${g.toFixed(g>=100?0:1)} g</div></div>`}
+  dlg(`<h2>${cm?'Meten 📏':'Wegen ⚖️'}</h2>${cm?'':`<div class="weegt"><img src="art/s_weegschaal.webp" alt=""><div>${g.toFixed(g>=100?0:1)} g</div></div>`}
     <p>${esc(S.naam)} ${cm?'is':'weegt'} <b>${g.toFixed(1)} ${cm?'cm lang':'gram'}</b>. ${zin}</p>${t}
     <div class="row"><button class="btn ghost" onclick="boek('groei')">Groeilijn bekijken</button><button class="btn" onclick="sluit()">Oké</button></div>`);
 }

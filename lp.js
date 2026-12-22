@@ -12,7 +12,6 @@ function gekkoSpriteLP(pose){
   if(isBaby()) return `art/lp_b_${m}.webp`;
   if(m==='normaal'){
     if(S.ziek.vervel || S.vervelBezig) return 'art/lp_z_vervel.webp';
-    if(S.staart==='nieuw') return 'art/lp_z_staart.webp';
     if(S.ziek.droog || S.ziek.mager) return 'art/lp_z_mager.webp';
   }
   return `art/lp_g_${m}_${pose}.webp`;
@@ -62,13 +61,13 @@ function hintLP(){
     const sh = schoonHint(); if(sh) return sh;
     if(S.dag - (S.log[S.log.length-1].dag) >= 7) return `Al een week niet gewogen. Hoe zwaar is ${n} nu?`;
     const waar = heeft('grot') ? ' in de warme grot' : heeft('kurk') ? ' in de kurk' : heeft('lego') ? ' in het Lego-huisje' : heeft('kokos') ? ' in het kokoshuisje' : heeft('vochtig') ? ' in de vochtige schuilplaats' : '';
-    return `${n} slaapt${waar}. Niks te doen? Tik op ❓ en test wat je weet!`;
+    return `${n} slaapt${waar}. Niks te doen? Kijk bij Leerschool en test wat je weet!`;
   }
   if(jaagt()) return `${n} ziet de insecten bewegen en sluipt erheen…`;
   if(S.t.insect && S.t.insect.over) return 'Er loopt nog een krekel rond. Haal hem weg bij Schoonmaken!';
-  if(!S.t.insect && voerDag()) return `${n} is wakker en heeft honger. Geef insecten!`;
+  if(!S.t.insect && voerDag()) return `${n} is wakker en wil jagen. Geef insecten!`;
   if(heeft('vochtig') && S.mos<30) return 'Het mos in de vochtige schuilplaats is droog. Maak het nat.';
-  return kijkHint() || `${n} loopt rond en verkent het terrarium. Tik op ❓ voor een uitdaging!`;
+  return kijkHint() || `${n} loopt rond en verkent het terrarium. Zin in een vraag? Kijk bij Leerschool!`;
 }
 
 // ---------- spullen verplaatsen (beide soorten) ----------

@@ -188,9 +188,9 @@ const lampId = () => ['spot','lamp'].find(k => heeft(k) && D.ITEMS[k] && D.ITEMS
 const lampX = () => { const id = lampId(); return id ? ip(id).mx : 470; };
 const TOON = {wimper:'saturate(.94) sepia(.12)', luipaard:'saturate(.96) sepia(.14)', baard:'saturate(.94) sepia(.16)', slang:'saturate(.94) sepia(.16)', tak:'saturate(.92) sepia(.05)'};
 // Licht op iets dat op hoogte b staat: achterin donkerder, 's avonds blauw en donker.
-function lichtOp(b, nacht, eigen){
+function lichtOp(b, nacht, eigen, dier){
   const d = clamp((b-VLOER_A)/220, 0, 1), h = eigen ? .92+.08*d : .74+.20*d;
-  return nacht ? `brightness(${(h*(zoomAan?.98:.70)).toFixed(2)}) saturate(.62) hue-rotate(-6deg)` : `brightness(${h.toFixed(2)}) ${eigen?'':TOON[D.id]}`;
+  return nacht ? `brightness(${(h*(zoomAan ? .98 : dier ? 1.06 : .84)).toFixed(2)}) saturate(.62) hue-rotate(-6deg)` : `brightness(${h.toFixed(2)}) ${eigen?'':TOON[D.id]}`;
 }
 // Schaduw met de vorm van het ding zelf: van de lamp af, plat op de bodem.
 function slagschaduw(src, x, b, w, h, nacht, extra=''){
@@ -204,7 +204,7 @@ function itemHtml(id, nacht){
   if(i.hang) return `<img class="ding hang${k}" ${data} src="${src}" style="${stand}transform:rotate(${i.rot}deg);filter:${nacht?'brightness(.42)':'none'} drop-shadow(0 5px 6px rgba(0,0,0,.45))" alt="">`;
   if(i.wand || i.vast){
     const d = id==='meter' && i.eigen ? lcdHtml() : '';
-    return `<div class="muur${k}" ${data} style="${stand}filter:${nacht?'brightness(.55) saturate(.7)':'brightness(.9)'} drop-shadow(-5px 9px 6px rgba(0,0,0,.5))"><img src="${src}" alt="">${d}</div>`;
+    return `<div class="muur${k}" ${data} style="${stand}filter:${nacht?'brightness(.74) saturate(.7)':'brightness(.9)'} drop-shadow(-5px 9px 6px rgba(0,0,0,.5))"><img src="${src}" alt="">${d}</div>`;
   }
   return slagschaduw(src, i.x+i.w/2, b, i.w, h, nacht) + `<img class="ding${k}" ${data} src="${src}" style="${stand}filter:${lichtOp(b, nacht, i.eigen)}" alt="">`;
 }
@@ -227,22 +227,20 @@ function dierBeeld(p, nacht){
   if(p.verstopt) return zzzHtml(p);
   const w = dierBreedte(p.pose)*(p.s||1), h = w*dierAsp(p.pose), src = `art/${beeldNaam(p.pose)}.webp`, b = p.y+h/2;
   const draai = `${p.flip?'scaleX(-1) ':''}rotate(${p.flip?-p.rot:p.rot}deg)`;
-  const geenStaart = D.gen ? false : isLP() ? S.staart===false : (!S.staart && !(S.morph==='flame' && !isBaby()));
-  const clip = geenStaart ? 'clip-path:inset(0 46% 0 0);' : '';
   const vrij = p.rot || D.id==='tak';
   const zelf = src==='art/lp_g_normaal_loop.webp';   // foto uit dezelfde bak
   const sch = vrij ? '' : `<div class="gekschaduw" style="left:${pctX(p.x)};top:${pctY(p.y)};width:0;height:0"></div>` + slagschaduw(src, p.x, b, w, h, nacht, p.flip?'scaleX(-1)':'').replaceAll('class="', 'class="mee ').replace(/opacity:\.8(?=")/, 'opacity:.6');
-  return sch + `<img class="gek${S.ziek.rachitis?' trilt':''}" src="${src}" style="left:${pctX(p.x)};top:${pctY(p.y)};width:${pctW(w)};transform:translate(-50%,-50%) ${draai};filter:${gekkoFilter()} ${lichtOp(vrij?680:760, nacht, zelf)}${vrij?' drop-shadow(-4px 8px 5px rgba(0,0,0,.45))':''};${clip}" alt="">`;
+  return sch + `<img class="gek${S.ziek.rachitis?' trilt':''}" src="${src}" style="left:${pctX(p.x)};top:${pctY(p.y)};width:${pctW(w)};transform:translate(-50%,-50%) ${draai};filter:${gekkoFilter()} ${lichtOp(vrij?680:760, nacht, zelf, true)}${vrij?' drop-shadow(-4px 8px 5px rgba(0,0,0,.45))':''}" alt="">`;
 }
 function sceneHtml(nacht){
   oudePlekken();
   if(!D.BODEMS[S.bodem]) S.bodem = Object.keys(D.BODEMS)[0];
   const vol = (src, x, y, w, stijl='') => `<img src="${src}" style="left:${pctX(x)};top:${pctY(y)};width:${pctW(w)};${stijl}" alt="">`;
-  let h = vol(`art/p_${D.id}${nacht?'_n':''}.webp`, 0, 0, VELD.W);
-  h += vol(`art/w_${S.bodem}.webp`, 0, 478, VELD.W, nacht?'filter:brightness(.42) saturate(.5) hue-rotate(-8deg)':'');
+  let h = vol(`art/p_${D.id}${nacht?'_n':''}.webp`, 0, 0, VELD.W, nacht?'filter:brightness(1.4)':'');
+  h += vol(`art/w_${S.bodem}.webp`, 0, 478, VELD.W, nacht?'filter:brightness(.56) saturate(.55) hue-rotate(-8deg)':'');
   if(D.id==='slang' && heeft('mat')){ const m = ip('mat'); h += `<div class="gloed" style="left:${pctX(m.x)};top:${pctY(560)};width:${pctW(m.w)};height:${pctH(130)}"></div>`; }
   const l = [], boven = [];
-  if(D.id==='luipaard') l.push([552, vol('art/d_luipaard.webp', 280, 420, 420, nacht?'filter:brightness(.46) saturate(.5) hue-rotate(-8deg)':'')]);
+  if(D.id==='luipaard') l.push([552, vol('art/d_luipaard.webp', 280, 420, 420, nacht?'filter:brightness(.6) saturate(.55) hue-rotate(-8deg)':'')]);
   for(const id of D.ITEM_VOLGORDE){ if(!heeft(id)) continue; const i = pos(id); if(i.onder) continue;
     if(i.hang) boven.push(itemHtml(id, nacht)); else l.push([opVloer(i) ? i.y+i.w*i.a : VLOER_A-10, itemHtml(id, nacht)]); }
   if(S.naam && !(D.id==='slang' && S.weg)){ const p = plek(); l.push([p.verstopt ? 9999 : p.na || p.y + dierBreedte(p.pose)*(p.s||1)*dierAsp(p.pose)/2, dierBeeld(p, nacht)]); }

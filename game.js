@@ -42,7 +42,7 @@ const eigenDieren = () => ALLE.map(k => load(k)).filter(g => g && g.naam);
 function andereGekko(){ const o = load(andereSoort()); return o && o.naam ? o : null; }
 
 function dlg(html, opts={}){
-  const box = $('#dlgbox'); box.innerHTML = html; $('#dlg').hidden = false; box.scrollTop = 0;
+  const box = $('#dlgbox'); box.innerHTML = html; $('#dlg').hidden = false; box.scrollTop = 0; $('#toast').hidden = true;
   if(opts.onclick) box.onclick = opts.onclick; else box.onclick = null;
 }
 function sluit(){ $('#dlg').hidden = true; $('#dlgbox').onclick = null; render(); }
@@ -68,9 +68,16 @@ const schuil = () => D.gen ? true : (isLP() ? ['grot','kurk','kokos','lego','voc
 const heeftWater = () => heeft(isLP()||D.gen?'water':'waterbak') || heeft('waterdiep');
 
 // ---------- start ----------
+// Alle houdingen alvast ophalen, zodat het dier nooit even weg is.
+function laadVast(){
+  if(!S.naam) return;
+  const p = D.gen ? {baard:['loop','rust','voor','eet','zwart'], slang:['rol','kruip','kop','eet'], tak:['loop','stok']}[D.id].map(spriteX) : ['loop','rust','voor','lik'].flatMap(x => [gekkoSprite(x), gekkoSprite(x, false)]);
+  new Set(p).forEach(src => { new Image().src = src; });
+}
 function openGekko(soort, wissel){
   S = load(soort); zetSoort(); oudePlekken(); try{ localStorage.setItem('gekko.actief', soort); }catch(_){}
-  show('sSpel'); $('#dlg').hidden = true;
+  show('sSpel'); $('#dlg').hidden = true; new Image().src = `art/p_${D.id}${faseNu()==='avond'?'':'_n'}.webp`;
+  laadVast();
   const d = S.dagIdx; tick(); render();
   if(d === S.dagIdx){ if(wissel) (D.gen ? verschilTipX() : verschilTip()); else ochtendMelding(true); }
 }
@@ -301,14 +308,18 @@ function stapKies(){
 function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 // ---------- tekenen ----------
-function gekkoSprite(pose){
+// De staart hoort bij de foto: _0 = zonder staart, _2 = nieuwe staart (alleen luipaardgekko).
+function gekkoSprite(pose, staart=S.staart){
   if(D.gen) return spriteX(pose);
+  const eind = staart==='nieuw' ? '_2.webp' : staart===false ? '_0.webp' : '.webp';
+  return gekkoFoto(pose).replace('.webp', eind);
+}
+function gekkoFoto(pose){
   if(isLP()) return gekkoSpriteLP(pose);
   const m = S.morph;
   if(isBaby()) return `art/b_${m}.webp`;
   if(m==='flame'){
     if(S.ziek.vervel || S.vervelBezig) return 'art/z_vervel.webp';
-    if(!S.staart) return 'art/z_staartloos.webp';
     if(S.ziek.droog || S.ziek.mager) return 'art/z_droog.webp';
   }
   return `art/g_${m}_${pose}.webp`;
@@ -377,12 +388,12 @@ function hint(){
     const sh = schoonHint(); if(sh) return sh;
     if(S.waterDag!==S.dag && heeft('waterbak')) return 'Het water is van gisteren. Ververs het even.';
     if(S.dag - (S.log[S.log.length-1].dag) >= 7) return `Al een week niet gewogen. Hoe zwaar is ${n} nu?`;
-    return (heeft('kurkbuis') ? `${n} slaapt in de kurkbuis.` : heeft('kokos') ? `${n} slaapt in het kokoshuisje.` : heeft('lego') ? `${n} slaapt in het Lego-huisje.` : `${n} slaapt.`) + ' Niks te doen? Tik op ❓ en test wat je weet!';
+    return (heeft('kurkbuis') ? `${n} slaapt in de kurkbuis.` : heeft('kokos') ? `${n} slaapt in het kokoshuisje.` : heeft('lego') ? `${n} slaapt in het Lego-huisje.` : `${n} slaapt.`) + ' Niks te doen? Kijk bij Leerschool en test wat je weet!';
   }
   if(!S.t.sproei) return `Het is avond. ${n} wordt wakker. Tijd om te sproeien!`;
-  if(!S.bakje && !S.t.gevoerd && voerDag()) return `${n} heeft honger. Maak voer klaar!`;
+  if(!S.bakje && !S.t.gevoerd && voerDag()) return `${n} is wakker en wil eten. Maak voer klaar!`;
   if(S.t.eetMoment) return `${n} likt aan het voer. Smakelijk!`;
-  return `${n} klimt rond en verkent het terrarium. Tik op ❓ voor een uitdaging!`;
+  return `${n} klimt rond en verkent het terrarium. Zin in een vraag? Kijk bij Leerschool!`;
 }
 function voerDag(){ if(isLP()) return voerDagLP(); return isBaby() || S.gewicht < 20 || (S.dag - (S.laatsteVoer||0)) >= 2; }
 
@@ -559,7 +570,7 @@ function wegen(){
   const verschil = vorige.dag!==S.dag ? g - vorige.g : 0;
   const zin = vorige.dag===S.dag ? '' : verschil>0.05 ? `Dat is <b>${verschil.toFixed(1)} gram meer</b> dan op dag ${vorige.dag}.` : verschil < -0.05 ? `Dat is <b>${(-verschil).toFixed(1)} gram minder</b> dan op dag ${vorige.dag}. Let op!` : `Net zo zwaar als op dag ${vorige.dag}.`;
   save(); render();
-  dlg(`<h2>Wegen ⚖️</h2><div style="position:relative;text-align:center"><img src="art/s_weegschaal.webp" alt="" style="width:60%"><div style="position:absolute;left:0;right:0;bottom:16%;font-size:38px;font-weight:900">${g.toFixed(1)} g</div></div>
+  dlg(`<h2>Wegen ⚖️</h2><div class="weegt"><img src="art/s_weegschaal.webp" alt=""><div>${g.toFixed(1)} g</div></div>
     <p>${esc(S.naam)} weegt <b>${g.toFixed(1)} gram</b>. ${zin}</p>${leer('wegen')}${S.gewicht>=D.sexG&&!S.sexBekend?expert('Weet je wat? Nu '+hij()+' groter is, kun je misschien zien of het een jongen of een meisje is. Kijk met het vergrootglas naar de onderkant!'):''}
     <div class="row"><button class="btn ghost" onclick="boek('groei')">Groeilijn bekijken</button><button class="btn" onclick="sluit()">Oké</button></div>`);
 }
@@ -854,7 +865,7 @@ function uitdaging(){
   const toon = () => {
     const q = pot[i]; beantwoord = false;
     const opties = q.o.map((t,k)=>({t,k})).sort(() => Math.random()-.5);
-    dlg(`<h2>❓ Weet jij het?</h2><p class="small">Vraag ${i+1} van ${pot.length} · ${'⭐'.repeat(goed)}</p>
+    dlg(`<h2>❓ Weet jij het?</h2><p class="small">Vraag ${i+1} van ${pot.length}${goed ? ' · '+'⭐'.repeat(goed) : ''}</p>
       <p style="font-size:21px;font-weight:900">${q.v}</p><div class="choices">${opties.map(o=>`<button class="choice" data-k="${o.k}"><div><b>${o.t}</b></div></button>`).join('')}</div>
       <div id="qUit"></div><div class="row"><button class="btn ghost" id="qStop">Stoppen</button><button class="btn" id="qVerder" hidden>${i+1<pot.length?'Volgende vraag':'Klaar!'}</button></div>`,
       {onclick: e => {

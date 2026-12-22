@@ -68,6 +68,7 @@ const WAT = {
   sproei:'Druppels om te drinken.', mos:'Het mos in de schuilplek nat houden.', schoon:'Poep weghalen en spullen afwassen.', eitjes:'Kijken of er eitjes liggen.',
   kijk:'Goed kijken: ogen, huid en staart.', weeg:'Hoe zwaar is je dier nu?', meet:'Hoe lang is ze nu?', hand:'Rustig aan elkaar wennen.', vet:'Voor als er iets niet klopt.'
 };
+const WAT_TAK = {kijk:'Goed kijken: poten, ogen en huid.', schoon:'Keuteltjes en oude blaadjes weghalen.', vet:'Bellen met iemand die er veel van weet.'};
 const alleActs = () => D.ACTS || (isLP() ? ACTS_LP : ACTS);
 const actsVan = g => GROEP[g].acts.map(id => alleActs().find(a => a[0]===id)).filter(Boolean);
 const gedaan = () => D.gen ? doneX() : {mos:S.t.mos, sproei:S.t.sproei, voer:S.t.gevoerd||S.bakje, insect:S.t.insect, water:S.waterDag===S.dag, schoon:S.t.schoon, weeg:S.t.weeg};
@@ -94,7 +95,7 @@ function renderActs(){
 function openGroep(g){
   if(!S || !S.naam) return;
   const l = actsVan(g), d = gedaan(), n = nodig(); if(l.length===1) return actie(l[0][0]);
-  dlg(`<h2 class="gt g-${g}">${plaatje(g==='voeren'?(HAP[D.id]||GROEP[g].ic):GROEP[g].ic)}${GROEP[g].naam}</h2><div class="choices">${l.map(([id,naam,ic]) => `<button class="choice act ${d[id]?'done':''} ${n[id]?'nodig':''}" data-a="${id}"><img src="${ic}" alt=""><div><b>${naam.replace('- ','')}</b><span>${WAT[id]||''}</span></div></button>`).join('')}</div>
+  dlg(`<h2 class="gt g-${g}">${plaatje(g==='voeren'?(HAP[D.id]||GROEP[g].ic):GROEP[g].ic)}${GROEP[g].naam}</h2><div class="choices">${l.map(([id,naam,ic]) => `<button class="choice act ${d[id]?'done':''} ${n[id]?'nodig':''}" data-a="${id}"><img src="${ic}" alt=""><div><b>${naam.replace('- ','')}</b><span>${(D.id==='tak' && WAT_TAK[id]) || WAT[id]||''}</span></div></button>`).join('')}</div>
     <div class="row"><button class="btn ghost" onclick="sluit()">Terug</button></div>`, {onclick: e => { const b = e.target.closest('.act'); if(b) actie(b.dataset.a); }});
 }
 $('#acts').addEventListener('click', e => { const b = e.target.closest('.groep'); if(b) openGroep(b.dataset.g); });

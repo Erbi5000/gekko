@@ -50,9 +50,8 @@ function podiumSpeel(uit, hoe='gewoon', los=false){
   p.className = `podium ${S.fase==='avond'?'avond':''} hoe-${hoe} uit-${uit}`;
   if(hoe==='staart') $('#pImg').classList.toggle('om', D.gen);
   if(los){
-    const i = $('#pImg'), s = i.cloneNode(); s.removeAttribute('id'); s.className = 'pstaart';
-    s.style.clipPath = 'inset(0 0 0 68%)'; p.querySelector('.pdier').insertAdjacentElement('afterend', Object.assign(document.createElement('div'), {className:'plos'})).appendChild(s);
-    i.style.clipPath = 'inset(0 32% 0 0)';
+    const i = $('#pImg'), s = i.cloneNode(); s.removeAttribute('id'); s.className = 'pstaart'; s.src = gekkoSprite('loop', true);
+    s.style.clipPath = `inset(0 0 0 ${isBaby()&&isLP() ? 77 : 74}%)`; p.querySelector('.pdier').insertAdjacentElement('afterend', Object.assign(document.createElement('div'), {className:'plos'})).appendChild(s);
   }
   document.querySelectorAll('#dlgbox .choices').forEach(c => c.hidden = true);
   $('#dlgbox').scrollTop = 0;

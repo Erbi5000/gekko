@@ -27,19 +27,7 @@ const KEUZE = {
 
 // ---------- tekenen ----------
 // Waar staat alles op de kamerfoto? L(x) is de voorrand van de bodem (bovenkant van de onderlat).
-const GEO = {
-  baard:{crop:[150,626,545], x0:205, x1:730, top:402, L:x=>659-(x-197)*55/538, diep:66, rails:[{img:'art/xf_baard.webp', x:186,y:602,w:562}]},
-  slang:{crop:[138,588,545], x0:185, x1:684, top:428, L:x=>654-(x-187)*59/493, diep:64, rails:[{img:'art/xf_slang.webp', x:176,y:593,w:518}]},
-  tak:  {crop:[186,500,585], x0:250, x1:625, top:360, vloer:[705,828], rails:[{img:'art/xf_tak.webp', x:262,y:749,w:350},{img:'art/xf_tak2.webp', x:258,y:832,w:358}]}
-};
 // Onderkant van iets op de bodem: d = 0 vooraan, 1 achteraan.
-function bodemY(x, d=.5){ const g = GEO[D.id]; return g.L ? g.L(x) + 3 - d*(g.diep+3) : g.vloer[1] - d*(g.vloer[1]-g.vloer[0]); }
-// Plek van de bodemspullen uitrekenen (y volgt uit x en de diepte).
-for(const k of ['baard','slang','tak']){ const S0 = SOORTEN[k], g = GEO[k];
-  for(const id in S0.ITEMS){ const i = S0.ITEMS[id]; if(i.laag!=='vloer') continue;
-    const by = g.L ? g.L(i.x+i.w/2) + 3 - (i.d??.5)*(g.diep+3) : g.vloer[1] - (i.d??.5)*(g.vloer[1]-g.vloer[0]);
-    i.y = Math.round(by - i.w*i.a); } }
-
 const MORPH_FILTER = {rood:'hue-rotate(-14deg) saturate(1.6)', hypo:'saturate(.5) brightness(1.18)', amel:'saturate(.55) brightness(1.32) hue-rotate(-10deg)', anery:'grayscale(.92) brightness(.92) contrast(1.1)', bruin:''};
 const ASP = {xb_loop:.417, xb_voor:.744, xb_rust:.307, xb_zwart:.687, xb_eet:.645, xb_baby:.364, xb_jong:.412, xb_vervel:.563, xb_mager:.401,
   xs_rol:.699, xs_jong:.706, xs_kop:.619, xs_blauw:.641, xs_eet:.729, xs_baby:.715, xs_bult:.661, xt_stok:.348, xt_loop:.448, xt_bruin:.421, xt_baby:.399, xt_vervel:.594};
@@ -66,147 +54,18 @@ function spriteNaam(pose){
 }
 function spriteX(pose){ return 'art/'+spriteNaam(pose)+'.webp'; }
 const aspX = pose => ASP[spriteNaam(pose)] || .45;
-function breedteX(pose){
-  const n = spriteNaam(pose);
-  // jonge dieren iets groter getekend dan echt, anders zie je ze niet
-  if(D.id==='baard') return Math.max(n==='xb_voor' ? 52 : 88, (n==='xb_voor' ? 95 : 170)*Math.cbrt(S.gewicht/400));
-  if(D.id==='slang') return Math.max(n==='xs_kop' ? 75 : 92, (n==='xs_jong' ? 190 : n==='xs_kop' ? 130 : 115)*Math.cbrt(S.gewicht/350));
-  return Math.max(36, S.gewicht*13);
-}
 function filterX(){
   const f = [MORPH_FILTER[S.morph]||''];
   if(D.id==='slang' && S.blauw) f.push('brightness(1.05)');
   if(S.ziek.droog || S.ziek.honger) f.push('saturate(.6) brightness(.92)');
   return f.join(' ');
 }
-const ip = id => { const p = pos(id); return {x:p.x, y:p.y, w:p.w, h:p.w*p.a, mx:p.x+p.w/2, my:p.y+p.w*p.a/2, b:p.y+p.w*p.a}; };
 const slotNu = n => (S.dag*3 + Math.floor(Date.now()/30000)) % n;
 const wakker = () => D.actief==='dag' ? S.fase==='dag' : S.fase==='avond';
 
-function plekX(){
-  // pose op de bodem: x = midden, yb = onderkant
-  const op = (pz, x, d=.5, flip=false, rot=0) => { const w = breedteX(pz); return {pose:pz, x, y: bodemY(x, d) - w*aspX(pz)/2, flip, rot}; };
-  const hol = id => { const i = ip(id); return {verstopt:true, hol:id, x:i.mx, y:i.my+10}; };
-  if(D.id==='baard'){
-    const w = breedteX('loop');
-    if(!wakker() || S.winter){
-      if(heeft('grot')) return hol('grot');
-      if(heeft('lego')) return hol('lego');
-      return op('rust', 420, .5);
-    }
-    if(jaagtX()) return op('eet', 330 + w*.45, .4);
-    if(S.t.eetTijd && Date.now()-S.t.eetTijd < 40000 && S.t.groente && heeft('voerbak')){ const v = ip('voerbak'); return op('eet', v.x - w*.42, .25); }
-    if(S.stress > 60) return op('zwart', 480, .5, true);
-    const sl = slotNu(5);
-    if(sl<=1 && heeft('spot') && heeft('steen')){ const st = ip('steen'); return {pose:'rust', x:st.mx, y:st.y + st.h*.35 - breedteX('rust')*aspX('rust')/2, flip:false, rot:0, na:st.b+1}; }
-    if(sl===2 && heeft('tak')){ const t = ip('tak'); return {pose:'loop', x:t.mx, y:t.y + t.h*.25, flip:false, rot:-18}; }
-    if(sl===3) return op('voor', 380, .45);
-    return op('loop', 600, .4, true);
-  }
-  if(D.id==='slang'){
-    if(S.weg) return {verstopt:true, x:-500, y:-500};
-    if(!wakker()){
-      if(S.vervelBezig && heeft('vochtig')) return hol('vochtig');
-      if(heeft('warmhol')) return hol('warmhol');
-      if(heeft('kurk')) return hol('kurk');
-      if(heeft('lego')) return hol('lego');
-      return op('rol', 420, .5);
-    }
-    if(S.t.muis && S.t.eetTijd && Date.now()-S.t.eetTijd < 40000){ const x = heeft('warmhol') ? ip('warmhol').x - 50 : 480; return op('eet', x, .35); }
-    if(S.blauw && heeft('water')){ const wb = ip('water'); return {pose:'rol', x:wb.mx, y:wb.y + wb.h*.45 - 10, flip:false, rot:0}; }
-    const sl = slotNu(4);
-    if(sl===0 && heeft('tak')){ const t = ip('tak'); return {pose:'kruip', x:t.mx, y:t.y + t.h*.3, flip:false, rot:-14}; }
-    if(sl===1) return op('kop', 330, .5);
-    if(sl===2) return op('kruip', 520, .4, true);
-    return op('rol', 620, .5);
-  }
-  // wandelende tak: altijd op een takje
-  const planten = ['braam','eik','klimop','droogtak'].filter(heeft);
-  if(!planten.length) return {pose:'stok', x:430, y:560, flip:false, rot:-80};
-  const pl = ip(planten[(wakker() ? slotNu(planten.length) : 0)]);
-  if(!wakker()) return {pose:'stok', x:pl.mx + 6, y:pl.y + pl.h*.3, flip:false, rot:-62};
-  const sl = slotNu(3);
-  return sl===0 ? {pose:'loop', x:pl.mx-6, y:pl.y + pl.h*.25, flip:true, rot:-30}
-       : sl===1 ? {pose:'loop', x:pl.mx+4, y:pl.y + pl.h*.4, flip:false, rot:22}
-       : {pose:'stok', x:pl.mx, y:pl.y + pl.h*.2, flip:false, rot:-70};
-}
 const jaagtX = () => !!(D.id==='baard' && S.t.insect && S.t.insect.tijd && S.fase==='dag' && Date.now()-S.t.insect.tijd < 3500);
-function dierHtml(p, nacht){
-  const w = breedteX(p.pose), n = spriteNaam(p.pose);
-  if(D.id!=='tak') p = {...p, y:Math.max(p.y, GEO[D.id].top + 10 + w*aspX(p.pose)/2)};   // niet boven het glas uit
-  // de foto's kijken naar rechts; flip = naar links
-  const tr = `translate(-50%,-50%) ${p.flip?'scaleX(-1)':''} rotate(${p.flip?-p.rot:p.rot}deg)`;
-  const licht = ' '+TINT[D.id] + (nacht && !zoomAan ? ' brightness(.74) saturate(.8)' : '');
-  return dierSchaduw(p, w, w*aspX(p.pose)) + `<img class="gek${S.ziek.rachitis?' trilt':''}" src="art/${n}.webp" style="left:${pctX(p.x)};top:${pctY(p.y)};width:${pctW(w)};transform:${tr};filter:${filterX()}${licht} drop-shadow(0 3px 3px rgba(0,0,0,.35))" alt="">`;
-}
 
-function sceneX(nacht, donker){
-  let h = '';
-  const g = GEO[D.id];
-  if(!D.BODEMS[S.bodem]) S.bodem = Object.keys(D.BODEMS)[0];
-  if(g.L || S.bodem!=='papier') h += vloerHtml(donker);
-  if(D.id==='slang' && heeft('mat')) h += `<div style="position:absolute;left:${pctX(430)};top:${pctY(g.L(550)-g.diep)};width:${pctW(250)};height:${pctH(g.diep+4)};background:radial-gradient(ellipse,rgba(255,120,40,.28),transparent 70%);pointer-events:none"></div>`;
-  h += binnenLaag(nacht);
-  const lijst = [], achter = [], voor = [];
-  for(const id of D.ITEM_VOLGORDE){ if(!heeft(id)) continue; const L = D.ITEMS[id].laag;
-    if(L==='onder') continue;
-    if(L==='wand') achter.push(itemHtml(id, donker));
-    else if(L==='top' || L==='vast') voor.push(itemHtml(id, donker));
-    else { const i = ip(id); lijst.push([i.b, (id==='voerbak' && S.t.groente) ? itemHtml(id, donker).replace('lp_i_voerbak','xi_groente') : itemHtml(id, donker)]); } }
-  h += achter.join('');
-  if(S.naam && !(D.id==='slang' && S.weg)){
-    const p = plekX();
-    const el = p.verstopt ? zzzHtml(p) : dierHtml(p, nacht);
-    lijst.push([p.verstopt ? 9999 : p.na ? p.na : (D.id==='tak' || p.rot ? 9998 : p.y + breedteX(p.pose)*aspX(p.pose)/2), el]);
-  }
-  // restjes op de bodem
-  if(jaagtX()){ const x = 330, y = bodemY(x,.4); lijst.push([y, `<img class="prooi" src="art/xi_${S.t.insect.soort==='dubia'?'dubia':'krekels'}.webp" style="left:${pctX(x)};top:${pctY(y-12)};width:${pctW(30)};transform:translate(-50%,-50%);${donker}" alt="">`]); }
-  if(D.id==='slang' && (S.muisOver || (S.t.muis && S.fase==='avond' && !(S.t.eetTijd && Date.now()-S.t.eetTijd > 4000)))){
-    const x = heeft('warmhol') ? ip('warmhol').x - 60 : 440, y = bodemY(x,.3), m = S.muisOver||S.t.muis;
-    lijst.push([y, `<img class="prooi" src="art/xi_muis.webp" style="left:${pctX(x)};top:${pctY(y-10)};width:${pctW(Math.max(22, Math.min(60, m.g*1.6)))};transform:translate(-50%,-50%);${donker}" alt="">`]);
-  }
-  if(D.id==='slang' && S.huid){ const y = bodemY(260,.5); lijst.push([y, `<img class="prooi" src="art/xs_huid.webp" style="left:${pctX(260)};top:${pctY(y-18)};width:${pctW(80)};transform:translate(-50%,-50%);opacity:.92;${donker}" alt="">`]); }
-  S.poep.forEach(pp => { const x = pp[0], y = D.id==='tak' ? pp[1] : bodemY(x, pp[1]>1?.5:pp[1]);
-    lijst.push([y, D.id==='tak'
-      ? `<div class="poep" style="left:${pctX(x)};top:${pctY(y)};width:${pctW(4)};height:${pctH(3)};border-radius:40%;${donker}"></div>`
-      : `<div class="poep" style="left:${pctX(x)};top:${pctY(y-8)};width:${pctW(D.id==='baard'?16:13)};height:${pctH(8)};${donker}"></div>`]); });
-  lijst.sort((a,c)=>a[0]-c[0]).forEach(x => h += x[1]);
-  if(D.id==='tak'){
-    for(let i=0;i<Math.min(S.eitjes||0,40);i++){ const x = 300 + ((i*37)%280), y = 712 + ((i*53)%110);
-      h += `<div style="position:absolute;left:${pctX(x)};top:${pctY(y)};width:${pctW(4)};height:${pctH(5)};border-radius:50%;background:#5a3e26;${donker}"></div>`; }
-    for(let i=0;i<Math.min(S.babys||0,12);i++){ const x = 290 + ((i*53)%300), y = 420 + ((i*71)%380);
-      h += `<img class="prooi" src="art/xt_baby.webp" style="left:${pctX(x)};top:${pctY(y)};width:${pctW(34)};transform:rotate(${(i*47)%360}deg);${donker}" alt="">`; }
-  }
-  g.rails.forEach(r => h += `<img src="${r.img}" style="left:${pctX(r.x)};top:${pctY(r.y)};width:${pctW(r.w)};${donker}" alt="">`);
-  h += voor.join('');
-  return h;
-}
-function uitsnedeX(r){
-  const [cx0, cw, cy] = GEO[D.id].crop;
-  CX0 = cx0; CW = cw; CH = Math.round(clamp(CW*r.height/r.width, 420, 1100)); CY0 = Math.round(clamp(cy - CH/2, 0, 1152-CH));
-}
 
-function metersX(){
-  let h = '';
-  const t = S.fase==='dag' ? S.tempDag : S.tempNacht;
-  if(heeft('meter') || heeft('thermo')){
-    if(D.id==='baard'){
-      if(S.fase==='dag'){ const warm = heeft('spot') ? 42 : t, koel = t + (heeft('spot')?2:0);
-        h += `<div class="meter ${warm<35?'bad':''}">🌡️ warm ${warm}° · koel ${koel}°</div>`; }
-      else h += `<div class="meter ${t<16?'bad':''}">🌡️ ${t} °C <small>lampen uit</small></div>`;
-    } else if(D.id==='slang'){
-      const warm = heeft('mat') ? 29 : heeft('lamp') ? 33 : t;
-      h += `<div class="meter ${warm<26?'bad':warm>31?'warn':''}">🌡️ warm ${warm}° · koel ${t}°</div><div class="meter ${S.luchtvocht<40?'warn':''}">💧 ${Math.round(S.luchtvocht)}%</div>`;
-    } else h += `<div class="meter ${t<18?'warn':''}">🌡️ ${t} °C</div><div class="meter ${S.luchtvocht<45?'warn':S.luchtvocht>80?'bad':''}">💧 ${Math.round(S.luchtvocht)}%</div>`;
-  } else h += `<div class="meter warn">🌡️ ?? <small>geen meter</small></div>`;
-  if(D.id!=='tak'){ const water = S.waterDag===S.dag; h += `<div class="meter ${water?'':'warn'}">🥣 water ${water?'vers':'oud'}</div>`; }
-  if(D.id==='baard') h += `<div class="meter ${S.t.groente?'':'warn'}">🥬 ${S.t.groente?'groente erin':'nog geen groente'}</div>`;
-  if(D.id==='slang'){ const d = S.dag - (S.laatsteVoer||1); h += `<div class="meter">🐭 ${S.laatsteVoer ? d+' dagen geleden' : 'nog niet gegeten'}</div>`; }
-  if(D.id==='tak'){ h += `<div class="meter ${(S.blad||0)<30?'warn':''}">🌿 blad ${(S.blad||0)>=60?'vers':(S.blad||0)>=30?'een beetje slap':'verdroogd'}</div>`; if(S.eitjes) h += `<div class="meter">🥚 ${S.eitjes}</div>`; }
-  const laatste = S.log[S.log.length-1];
-  h += `<div class="meter">${D.eenheid==='cm'?'📏':'⚖️'} ${laatste.g.toFixed(1)} ${D.eenheid} <small>dag ${laatste.dag}</small></div>`;
-  $('#meters').innerHTML = h;
-}
 
 function hintX(){
   const n = esc(S.naam||('je '+D.naam));
@@ -272,15 +131,6 @@ function tikX(){
 }
 
 // ---------- inrichten ----------
-function grenzenX(id, x){
-  const i = D.ITEMS[id], h = i.w*i.a, g = GEO[D.id];
-  if(i.laag==='vast' || i.laag==='onder') return [i.x, i.x, i.y, i.y];
-  if(i.laag==='top') return [g.x0, g.x1-i.w, i.y, i.y];
-  const bodem = x => (g.L ? g.L(x) : g.vloer[1]);
-  if(i.laag==='wand') return [g.x0, g.x1-i.w, g.top+4, bodem((x??i.x)+i.w/2) - (g.diep||40) - h*.4];
-  const mx = (x??pos(id).x) + i.w/2;
-  return [g.x0, g.x1-i.w, bodemY(mx, 1) - h, bodemY(mx, 0) - h];
-}
 function mistX(){
   const m = [], fout = Object.keys(D.ITEMS).filter(k => D.ITEMS[k].oordeel==='fout').some(heeft);
   if(D.id==='baard'){
@@ -312,10 +162,10 @@ function checkX(){
   const t = [], mid = id => ip(id).mx;
   if(D.id==='baard' && heeft('spot')){
     const l = mid('spot');
-    if(heeft('steen') && Math.abs(mid('steen')-l) > 110) t.push('De zonnesteen ligt niet onder de warmtelamp. Dan wordt hij niet warm.');
-    if(heeft('grot') && Math.abs(mid('grot')-l) < 140) t.push('De schuilgrot staat onder de lamp. Dan kan hij nergens afkoelen.');
-    if(heeft('lego') && Math.abs(mid('lego')-l) < 110) t.push('Het Lego-huisje staat onder de hete lamp. Daar wordt plastic te heet!');
-    if(heeft('water') && Math.abs(mid('water')-l) < 100) t.push('De waterbak staat onder de lamp. Het water wordt warm en verdampt.');
+    if(heeft('steen') && Math.abs(mid('steen')-l) > 150) t.push('De zonnesteen ligt niet onder de warmtelamp. Dan wordt hij niet warm.');
+    if(heeft('grot') && Math.abs(mid('grot')-l) < 170) t.push('De schuilgrot staat onder de lamp. Dan kan hij nergens afkoelen.');
+    if(heeft('lego') && Math.abs(mid('lego')-l) < 130) t.push('Het Lego-huisje staat onder de hete lamp. Daar wordt plastic te heet!');
+    if(heeft('water') && Math.abs(mid('water')-l) < 130) t.push('De waterbak staat onder de lamp. Het water wordt warm en verdampt.');
   }
   if(D.id==='slang' && heeft('mat')){
     const m0 = D.ITEMS.mat.x, m1 = m0 + D.ITEMS.mat.w;

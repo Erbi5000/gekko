@@ -15,10 +15,6 @@ let D = SOORTEN.wimper;
 const isLP = () => D.id==='luipaard';
 function zetSoort(){ D = SOORTEN[(S && S.soort) || 'wimper'] || SOORTEN.wimper; }
 // Plaatjes van de kamer per soort. lp: staand beeld, uitsnede in de hoogte.
-const SCENE = {
-  wimper:  {bg:'art/bg_kamer.webp', W:1344, H:756},
-  luipaard:{bg:'art/bg_lp_kamer.webp', W:864, H:1152}
-};
 
 function nieuweStaat(){
   return {
@@ -72,24 +68,8 @@ const schuil = () => D.gen ? true : (isLP() ? ['grot','kurk','kokos','lego','voc
 const heeftWater = () => heeft(isLP()||D.gen?'water':'waterbak') || heeft('waterdiep');
 
 // ---------- start ----------
-function initStart(){
-  migreer();
-  const lijst = eigenDieren();
-  $('#gLijst').innerHTML = lijst.map(g => `<button class="btn big" data-ga="${g.soort}">${SOORTEN[g.soort].em} Verder met ${esc(g.naam)}<br><small>${SOORTEN[g.soort].naam}</small></button>`).join('');
-  $('#gLijst').onclick = e => { const b = e.target.closest('[data-ga]'); if(b) openGekko(b.dataset.ga); };
-  $('#bNieuw').hidden = lijst.length > 0;
-  $('#bNieuw').onclick = () => { S = nieuweStaat(); zetSoort(); stapSoort(); };
-  $('#bTweede').hidden = !lijst.length || lijst.length >= ALLE.length;
-  $('#bTweede').textContent = 'Nog een dier erbij?'; $('#bTweede').onclick = () => tweedeGekko();
-  $('#bOuders').hidden = !lijst.length;
-  $('#bOuders').onclick = () => {
-    if(lijst.length===1) return ouderslot(lijst[0]);
-    dlg(`<h2>Welk dier?</h2><div class="choices">${lijst.map(g=>`<button class="choice" data-k="${g.soort}"><div class="em">${SOORTEN[g.soort].em}</div><div><b>${esc(g.naam)}</b><span>${SOORTEN[g.soort].naam}</span></div></button>`).join('')}</div><div class="row"><button class="btn ghost" onclick="$('#dlg').hidden=true">Terug</button></div>`,
-      {onclick: e => { const c = e.target.closest('.choice'); if(c) ouderslot(lijst.find(g=>g.soort===c.dataset.k)); }});
-  };
-}
 function openGekko(soort, wissel){
-  S = load(soort); zetSoort(); try{ localStorage.setItem('gekko.actief', soort); }catch(_){}
+  S = load(soort); zetSoort(); oudePlekken(); try{ localStorage.setItem('gekko.actief', soort); }catch(_){}
   show('sSpel'); $('#dlg').hidden = true;
   const d = S.dagIdx; tick(); render();
   if(d === S.dagIdx){ if(wissel) (D.gen ? verschilTipX() : verschilTip()); else ochtendMelding(true); }
@@ -108,26 +88,13 @@ function tweedeGekko(soort){
     ${expert(`<b>Elk dier krijgt een eigen terrarium.</b> Ze mogen nooit samen in één bak. Ze hebben heel andere warmte, vocht en voer nodig.`)}
     ${expert(`Je zorgt dan elke dag voor <b>${aantal} dieren</b>. Allemaal op tijd eten, water en schoonmaken, ook als je even geen zin hebt. Een ${nm} kan ${SOORTEN[soort].jaren} oud worden.`)}
     ${expert(`${KEUZE[soort].let}`)}
-    ${expert(`Het leuke: zo zie je goed hoe anders ze zijn. Met de knop 🔁 ga je van het ene terrarium naar het andere. In je expertboek staan de verschillen.`,'good')}
+    ${expert(`Het leuke: zo zie je goed hoe anders ze zijn. Via <b>Kamer</b> onderaan ga je van het ene terrarium naar het andere. In je expertboek staan de verschillen.`,'good')}
     <div class="row"><button class="btn ghost" id="tgNee">Nee, toch niet</button><button class="btn" id="tgJa">Ja, ik zorg voor ze allemaal</button></div>`,
     {onclick: e => {
       if(e.target.id==='tgNee'){ $('#dlg').hidden = true; if(S && S.naam) render(); return; }
       if(e.target.id==='tgJa'){ if(S && S.naam) save(); S = nieuweStaat(); startSoort(soort); show('sSpel'); stapTerrarium(); }
     }});
 }
-function wissel(){
-  if(!S || !S.naam) return;
-  const andere = eigenDieren().filter(x => x.soort !== S.soort);
-  if(!andere.length) return tweedeGekko();
-  dlg(`<h2>Naar welk terrarium? 🔁</h2><div class="choices">${andere.map(x=>`<button class="choice" data-k="${x.soort}"><img src="${KEUZE[x.soort].img}" alt=""><div><b>${esc(x.naam)}</b><span>${SOORTEN[x.soort].Naam}</span></div></button>`).join('')}</div>
-    <div class="row">${andere.length+1 < ALLE.length ? '<button class="btn ghost" id="wsNieuw">Nog een dier erbij</button>' : ''}<button class="btn ghost" id="wsTerug">Blijf bij ${esc(S.naam)}</button></div>`,
-    {onclick: e => {
-      if(e.target.id==='wsTerug') return sluit();
-      if(e.target.id==='wsNieuw') return tweedeGekko();
-      const c = e.target.closest('.choice'); if(c){ save(); openGekko(c.dataset.k, true); }
-    }});
-}
-$('#bWissel').onclick = wissel;
 function verschilTip(){
   const o = andereGekko(); if(!o) return sluit();
   S.vIdx = ((S.vIdx||0) + 1) % VERSCHILLEN.length; save();
@@ -244,7 +211,7 @@ function stapInrichten(eerste){
   if(verplaats) verplaatsStop();
   let h = `<h2>${eerste?'Stap 4: ':''}Terrarium inrichten</h2><p class="small">Tik op iets om het erin te zetten of eruit te halen.</p><div class="grid3">`;
   for(const id of D.ITEM_VOLGORDE){ const it = D.ITEMS[id];
-    h += `<button class="item ${heeft(id)?'on':''}" data-id="${id}"><img src="${it.img}" alt=""><span>${it.naam}</span><span class="v">${heeft(id)?'✓ erin':''}</span></button>`; }
+    h += `<button class="item ${heeft(id)?'on':''}" data-id="${id}"><img src="${it.eigen ? it.foto : it.img}" alt=""><span>${it.naam}</span><span class="v">${heeft(id)?'✓ erin':''}</span></button>`; }
   h += `</div><div id="uitleg">${expert(D.gen ? D.inrichtTip : isLP() ? 'Wat heeft een luipaardgekko nodig? Denk aan warmte, een warme én een koele schuilplek, een vochtige schuilplaats, water, kalk en meten.' : 'Wat heeft een wimpergekko nodig? Denk aan klimmen, verstoppen, eten, drinken en meten.')}</div>`;
   if(!eerste){
     h += `<p class="small" style="margin-top:10px">Terrarium: <b>${D.TERRARIA[S.terrarium].naam}</b> · Bodem: <b>${D.BODEMS[S.bodem].naam}</b> · Plek: <b>${S.kamer ? KAMERS[S.kamer].naam.toLowerCase() : 'nog niet gekozen'}</b></p>
@@ -357,133 +324,44 @@ function gekkoFilter(){
   if(isBaby()) f.push('saturate(.8)');
   return f.join(' ');
 }
-function gekkoBreedte(){ if(D.gen) return breedteX('loop'); if(isLP()) return gekkoBreedteLP(); return Math.max(105, 215*Math.cbrt(S.gewicht/45) * (isBaby()?1.05:1)); }
 
-function plek(){
-  if(D.gen) return plekX();
-  if(isLP()) return plekLP();
-  if(S.fase==='dag'){
-    if(heeft('kurkbuis')) return {verstopt:true, hol:'kurkbuis', x:732+off('kurkbuis').dx, y:600+off('kurkbuis').dy};
-    if(heeft('kokos')) return {verstopt:true, hol:'kokos', x:526+off('kokos').dx, y:600+off('kokos').dy};
-    if(heeft('lego')) return {verstopt:true, hol:'lego', x:754+off('lego').dx, y:585+off('lego').dy};
-    if(heeft('pothos')) return {pose:'rust', x:520+off('pothos').dx, y:628, flip:false, rot:0};
-    if(heeft('bladeren')) return {pose:'rust', x:630+off('bladeren').dx, y:636, flip:false, rot:0};
-    return {pose:'rust', x:700, y:630, flip:false, rot:0};
-  }
-  const w = gekkoBreedte();
-  if(jaagt()){ const p = prooiPlek(); return p.y < 400 ? {pose:'loop', x:598+off('kurktak').dx, y:452+off('kurktak').dy - w*.12, flip:true, rot:-33} : {pose:'loop', x:p.x + w*.7, y:628, flip:false, rot:0}; }
-  const eten = ((S.bakje && !S.bakje.schimmel) || S.t.insect) && S.t.eetMoment && (!S.t.eetTijd || Date.now()-S.t.eetTijd < 40000);
-  if(eten){
-    if(heeft('voerrichel')) return {pose:'lik', x:566 + off('voerrichel').dx + gekkoBreedte()*.47, y:206 + off('voerrichel').dy - gekkoBreedte()*.08, flip:false, rot:0};
-    return {pose:'lik', x:700, y:628, flip:false, rot:0};
-  }
-  const slot = (S.dag*3 + Math.floor(Date.now()/30000)) % 4;
-  if(slot===2) return {pose:'voor', x:650, y:618, flip:false, rot:0};
-  const ok = off('kurktak'), ob = off('bamboe'), ol = off('liaan');
-  if(slot===3) return heeft('kurktak') ? {pose:'lik', x:598+ok.dx, y:452+ok.dy - w*.12, flip:true, rot:-33} : {pose:'lik', x:700, y:628, flip:false, rot:0};
-  if(heeft('kurktak') && (slot===0 || !heeft('bamboe'))) return {pose:'loop', x:598+ok.dx, y:452+ok.dy - w*.12, flip:true, rot:-33};
-  if(heeft('bamboe')) return {pose:'loop', x:772+ob.dx, y:272+ob.dy - w*.12, flip:true, rot:-39};
-  if(heeft('liaan')) return {pose:'loop', x:840+ol.dx, y:300+ol.dy, flip:false, rot:-70};
-  return {pose:'loop', x:720, y:628, flip:false, rot:0};
-}
 
 let gekPos = null;
 function render(){
   if(!S) return;
   const sc = $('#scene');
-  renderMeters(); renderActs();
-  bepaalUitsnede();
   const nacht = S.fase==='avond';
-  const donker = nacht ? 'filter:'+NACHT+';' : '';
-  const sc0 = D.gen ? {bg:D.bg, W:864, H:1152} : SCENE[D.id];
-  let h = `<img class="bgimg" src="${sc0.bg}" style="width:${sc0.W/CW*100}%;left:${-CX0/CW*100}%;top:${-CY0/CH*100}%;${donker}" alt="">`;
-  h += D.gen ? sceneX(nacht, donker) : isLP() ? sceneLP(nacht, donker) : sceneWimper(nacht, donker);
-  h += `<div class="mist" id="mist"></div>`;
-  h += lichtLaag(nacht);
-  sc.innerHTML = zoomLaag(h, nacht) + `<div class="hint">${hint()}</div>`;
+  renderMeters(); renderActs();
+  $('#hint').innerHTML = hint();
+  bepaalUitsnede();
+  sc.innerHTML = zoomLaag(sceneHtml(nacht), nacht);
   fitScene();
   // gekko loopt rustig naar zijn nieuwe plek
   const g = sc.querySelector('.gek');
   if(g){
     const nl = g.style.left, nt = g.style.top;
     if(gekPos && gekPos.soort===D.id && (gekPos.l!==nl || gekPos.t!==nt)){ g.style.transition='none'; g.style.left=gekPos.l; g.style.top=gekPos.t; g.getBoundingClientRect(); g.style.transition=''; g.style.left=nl; g.style.top=nt; }
-    const sch = sc.querySelector('.gekschaduw');
-    if(sch && gekPos && gekPos.soort===D.id && gekPos.sl){ const a = sch.style.left, b = sch.style.top; sch.style.transition='none'; sch.style.left=gekPos.sl; sch.style.top=gekPos.st; sch.getBoundingClientRect(); sch.style.transition=''; sch.style.left=a; sch.style.top=b; }
-    gekPos = {l:nl, t:nt, soort:D.id, sl:sch && sch.style.left, st:sch && sch.style.top};
+    if(gekPos && gekPos.soort===D.id && gekPos.l!==nl) sc.querySelectorAll('.mee').forEach(e => { e.style.opacity = 0; requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transition = 'opacity .7s 2s'; e.style.opacity = ''; })); });
+    gekPos = {l:nl, t:nt, soort:D.id};
   } else gekPos = null;
 
-  $('#bWissel').hidden = !S.naam;
-  $('#cNaam').innerHTML = `<img src="${KEUZE[D.id].img}" alt=""><span>${S.naam ? esc(S.naam) : 'Nieuw terrarium'}</span>`;
-  $('#cDag').textContent = `${S.fase==='dag'?'☀️':'🌙'} Dag ${S.dag}`; $('#cDag').title = S.fase==='dag'?'overdag':'avond';
-  renderMeters(); renderActs();
-  $('#bVolgende').textContent = S.fase==='dag' ? '🌙 Het wordt avond' : `😴 Slapen gaan, naar dag ${S.dag+1}`;
-  $('#bVolgende').disabled = !S.naam; $('#bVolgende').classList.toggle('ghost', S.fase==='dag');
-  $('#klok').textContent = 'De echte klok loopt ook door. Kom elke dag even kijken.';
-}
-function sceneWimper(nacht, donker){
-  let h = '';
-  const b = D.BODEMS[S.bodem];
-  if(b.kleur) h += vloerHtml(donker);
-  const it = id => itemHtml(id, donker);
-  for(const id of D.ITEM_VOLGORDE) if(heeft(id) && D.ITEMS[id].laag==='achter') h += it(id);
-  // voer in het bakje
-  if(S.bakje){
-    const ov = off('voerrichel'), bx = heeft('voerrichel') ? 543+ov.dx : 690, by = heeft('voerrichel') ? 216+ov.dy : 640;
-    const kleur = S.bakje.schimmel ? '#8a9a6a' : S.bakje.soort==='insect' ? '#b88a4a' : '#e59a3a';
-    h += `<div style="position:absolute;left:${pctX(bx-14)};top:${pctY(by-5)};width:${pctW(28)};height:${pctH(10)};border-radius:50%;${donker}background:${kleur};box-shadow:inset 0 2px 3px rgba(0,0,0,.25)"></div>`;
-  }
-  if(S.naam) h += gekkoHtml(plek(), nacht);
-  h += insectHtml(donker);
-  const itd = id => itemHtml(id, donker);
-  for(const id of D.ITEM_VOLGORDE) if(heeft(id) && D.ITEMS[id].laag==='voor') h += itd(id);
-  S.poep.forEach(pp => h += `<div class="poep" style="left:${pctX(pp[0])};top:${pctY(pp[1])};${donker}"></div>`);
-  for(let i=0;i<S.eitjes;i++) h += `<div class="ei" style="left:${pctX(588+i*16)};top:${pctY(596)};${donker}"></div>`;
-  h += `<img src="art/fr_bar.webp" style="left:${pctX(416)};top:${pctY(474)};width:${pctW(512)};${donker}" alt="">`;
-  h += `<img src="art/fr_onder.webp" style="left:${pctX(412)};top:${pctY(644)};width:${pctW(520)};${donker}" alt="">`;
-  return h;
-}
-function bepaalUitsnede(){
-  const box = document.querySelector('.scenebox'); if(!box) return;
-  const r = box.getBoundingClientRect(); if(!r.height || !r.width) return;
-  if(D.gen) return uitsnedeX(r);
-  if(isLP()){ CX0 = 78; CW = 708; CH = Math.round(clamp(CW*r.height/r.width, 560, 950)); CY0 = 1010 - CH; return; }
-  CY0 = 0; CH = 756;
-  CW = Math.round(clamp(756*r.width/r.height, 560, 1200)); CX0 = Math.round(672 - CW/2);
+  naamkaart();
+  $('#bVolgende').textContent = S.fase==='dag' ? '🌙 Het wordt avond' : `😴 Slapen, naar dag ${S.dag+1}`;
+  $('#bVolgende').hidden = !S.naam || verplaats; $('#sSpel').classList.toggle('avond', nacht);
 }
 function fitScene(){
   const box = document.querySelector('.scenebox'), sc = $('#scene'); if(!box) return;
   const r = box.getBoundingClientRect(); if(!r.height) return;
-  const w = Math.floor(Math.min(r.width, r.height*CW/CH));
-  sc.style.width = w+'px'; sc.style.height = Math.floor(w*CH/CW)+'px';
+  const w = Math.ceil(Math.min(r.width, r.height*CW/CH));
+  sc.style.width = w+'px'; sc.style.height = Math.ceil(w*CH/CW)+'px';
 }
 let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(render, 120); });
 function temp(){ return S.fase==='dag' ? S.tempDag : S.tempNacht; }
-function renderMeters(){
-  if(D.gen) return metersX();
-  if(isLP()) return renderMetersLP();
-  let h = '';
-  if(heeft('meter')){
-    const t = temp(), v = Math.round(S.luchtvocht);
-    const tc = (t>28||t<16)?'bad':(t>26||t<18)?'warn':'';
-    const vc = v<40?'bad':v<50?'warn':'';
-    h += `<div class="meter ${tc}">🌡️ ${t} °C</div><div class="meter ${vc}">💧 ${v}%</div>`;
-  } else h += `<div class="meter warn">🌡️ ?? <small>geen meter</small></div>`;
-  const water = S.waterDag===S.dag;
-  h += `<div class="meter ${water?'':'warn'}">🥣 water ${water?'vers':'oud'}</div>`;
-  if(S.bakje) h += `<div class="meter ${S.bakje.schimmel?'bad':''}">🍽️ ${S.bakje.schimmel?'beschimmeld!':'voer klaar'}</div>`;
-  const laatste = S.log[S.log.length-1];
-  h += `<div class="meter">⚖️ ${laatste.g.toFixed(1)} g <small>dag ${laatste.dag}</small></div>`;
-  $('#meters').innerHTML = h;
-}
 const ACTS = [
   ['sproei','Sproeien','art/s_spuit.webp'], ['voer','Voer maken','art/s_papje.webp'], ['insect','Insecten','art/s_meelwormen.webp'],
   ['water','Water','art/i_waterbak.webp'], ['schoon','Schoon- maken','art/ic_spons.webp'], ['weeg','Wegen','art/s_weegschaal.webp'],
   ['kijk','Bekijken','art/ic_loep.webp'], ['hand','Op je hand','art/ic_hand.webp'], ['inricht','Inrichten','art/i_kurktak.webp'], ['vet','Dieren- arts','art/ic_steth.webp']
 ];
-function renderActs(){
-  const done = D.gen ? doneX() : {mos:S.t.mos, sproei:S.t.sproei, voer:S.t.gevoerd, insect:S.t.insect, water:S.waterDag===S.dag, schoon:S.t.schoon, weeg:S.t.weeg};
-  $('#acts').innerHTML = (D.ACTS || (isLP()?ACTS_LP:ACTS)).map(([id,naam,ic]) => `<button class="act ${done[id]?'done':''}" data-a="${id}">${ic.startsWith('art')?`<img src="${ic}" alt="">`:`<span class="em">${ic}</span>`}<span>${naam.replace('- ','')}</span></button>`).join('');
-}
 function hint(){
   if(D.gen) return hintX();
   if(isLP()) return hintLP();
@@ -509,11 +387,11 @@ function hint(){
 function voerDag(){ if(isLP()) return voerDagLP(); return isBaby() || S.gewicht < 20 || (S.dag - (S.laatsteVoer||0)) >= 2; }
 
 // ---------- acties ----------
-$('#acts').addEventListener('click', e => { const b = e.target.closest('.act'); if(b) actie(b.dataset.a); });
 $('#bVolgende').onclick = volgende;
 $('#bBoek').onclick = () => boek('weetjes');
 $('#bVraag').onclick = () => uitdaging();
-$('#bMenu').onclick = () => dlg(`<h2>Menu</h2><div class="row"><button class="btn ghost" onclick="naamWijzigen()">✏️ Naam veranderen</button><button class="btn ghost" data-fs onclick="sluit()">⛶ Volledig scherm</button></div><div class="row"><button class="btn ghost" onclick="sluit();show('sStart');initStart()">Naar het beginscherm</button><button class="btn" onclick="sluit()">Verder spelen</button></div>`);
+$('#bMenu').onclick = () => dlg(`<h2>Instellingen</h2><div class="row"><button class="btn ghost" onclick="naamWijzigen()">✏️ Naam veranderen</button><button class="btn ghost" data-fs onclick="sluit()">⛶ Volledig scherm</button></div><div class="row"><button class="btn ghost" onclick="naarKamer()">Naar je kamer</button><button class="btn" onclick="sluit()">Verder spelen</button></div>
+  <p class="small">De echte klok loopt ook door. Kom elke dag even kijken.</p>`);
 function naamWijzigen(){
   if(!S || !S.naam) return;
   dlg(`<h2>Naam veranderen ✏️</h2><p>Hoe moet je ${D.gen?D.naam:'gekko'} voortaan heten?</p>
@@ -1074,4 +952,3 @@ function groeiSvg(){
   return s + `</svg><p class="small">Elk bolletje is een keer ${D.eenheid==='cm'?'meten':'wegen'}. Doe het elke week, dan zie je hoe ${esc(S.naam)} groeit.</p>`;
 }
 
-initStart();

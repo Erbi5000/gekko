@@ -34,13 +34,10 @@ function podiumBreedte(){
   return a + (b-a)*Math.sqrt(f);
 }
 function podiumHtml(){
-  const g = GLAS[D.id], sc = D.gen ? {bg:D.bg, W:864, H:1152} : SCENE[D.id];
-  const w = (g[2]-g[0])*.62, h = w*.56, x = g[0]+(g[2]-g[0])*.1, y = D.id==='wimper' ? 200 : g[1]+(g[3]-g[1])*.18;
-  const vl = 'v_luipaard_' + (S.bodem==='kokos' ? 'aarde' : S.bodem);
   const b = podiumBreedte();
   return `<div class="podium ${S.fase==='avond'?'avond':''} gaat-kijk" id="podium" style="--w:${b}cqw;--v:${50-b/2}cqw">
-    <div class="pbg" style="background-image:url(${sc.bg});background-size:${sc.W/w*100}% ${sc.H/h*100}%;background-position:${x/(sc.W-w)*100}% ${y/(sc.H-h)*100}%"></div>
-    <img class="pvloer" src="art/${vl}.webp" alt="">
+    <div class="pbg" style="background-image:url(art/p_${D.id}${S.fase==='avond'?'_n':''}.webp)"></div>
+    <img class="pvloer" src="art/w_${S.bodem}.webp" alt="">
     <div class="phand"><i class="pschaduw"></i><img src="art/hand.webp" alt="Je hand"></div>
     <div class="pdier"><i class="pschaduw"></i><img class="${D.gen?'':'om'}" id="pImg" src="${podiumDier('sta')}" style="filter:${D.gen?filterX():gekkoFilter()}" alt=""></div>
   </div>`;

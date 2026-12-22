@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mijn Gekko</title>
 <meta name="claude:search" content="Verzorgspel over een wimpergekko of luipaardgekko, zoals een tamagotchi maar realistisch. Je richt een terrarium in, kiest een baby-gekko en zorgt elke dag voor sproeien, voer, water, schoonmaken en wegen tot hij volwassen is. Fotorealistische beelden, staand formaat voor de tablet, met een expertboek vol weetjes.">
-<meta name="theme-color" content="#21402c">
+<meta name="theme-color" content="#d9a777">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -16,37 +16,44 @@
 </head>
 <body>
 
-<!-- START -->
+<!-- DE KAMER (startscherm) -->
 <section id="sStart" class="screen on">
-  <div class="startwrap">
-    <img class="starthero" src="art/g_flame_voor.webp" alt="">
-    <h1>Mijn Gekko</h1>
-    <p class="sub">Kies een gekko, een baardagaam, een korenslang of een wandelende tak. Richt een terrarium in en zorg dat je dier groot en gezond wordt. Net als echt.</p>
-    <div class="col">
-      <div class="col" id="gLijst"></div>
-      <button class="btn big alt" id="bNieuw">Kies je eerste dier</button>
-      <button class="btn big ghost" id="bTweede" hidden></button>
-      <button class="fsbtn" id="bOuders" hidden>Een dier wegdoen en opnieuw beginnen?</button>
-    </div>
-    <button class="fsbtn" data-fs>⛶ Volledig scherm</button>
+  <div class="held"><img src="art/held.webp" alt=""><i></i></div>
+  <div class="paneel startpaneel">
+    <img class="blad l" src="art/u_blad.webp" alt=""><img class="blad r" src="art/u_blad.webp" alt="">
+    <h1 class="bord"><span>Mijn Gekko</span></h1>
+    <p class="sub" id="startTekst"></p>
+    <div id="gLijst"></div>
+    <div id="soorten"></div>
+    <button class="btn big" id="bNieuw">Kies je eerste dier</button>
+    <button class="btn ghost erbij" id="bTweede" hidden>Nog een dier erbij</button>
+    <div class="voet"><button class="fsbtn" data-fs>Volledig scherm</button><button class="fsbtn" id="bOuders" hidden>Een dier wegdoen</button></div>
   </div>
 </section>
 
 <!-- SPEL -->
 <section id="sSpel" class="screen">
-  <header class="top">
-    <div class="chip" id="cNaam"></div>
-    <div class="chip" id="cDag"></div>
-    <div class="sp"></div>
-    <button class="ib" id="bWissel" title="Ander dier">🔁</button>
-    <button class="ib" id="bVraag" title="Weet jij het?">❓</button>
-    <button class="ib" id="bBoek" title="Expertboek">📖</button>
-    <button class="ib" id="bMenu" title="Menu">☰</button>
-  </header>
-  <div class="scenebox" id="scenebox"><div class="scene" id="scene"></div></div>
-  <div class="meters" id="meters"></div>
-  <div class="acts" id="acts"></div>
-  <div class="bottom"><button class="btn wide" id="bVolgende"></button><div class="klok" id="klok"></div></div>
+  <div class="scenebox" id="scenebox">
+    <div class="scene" id="scene"></div>
+    <div class="naamkaart" id="cNaam"></div>
+    <div class="rond">
+      <button id="bMenu" title="Instellingen"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><small>Instellingen</small></button>
+      <button id="bBoek" title="Leergids"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><small>Leergids</small></button>
+    </div>
+    <button class="dagknop" id="bVolgende"></button>
+  </div>
+  <div class="paneel">
+    <img class="blad l" src="art/u_blad.webp" alt=""><img class="blad r" src="art/u_blad.webp" alt="">
+    <div class="meters kaart" id="meters"></div>
+    <div class="hint kaart" id="hint"></div>
+    <div class="acts" id="acts"></div>
+  </div>
+  <nav class="nav" id="nav">
+    <button id="bWissel"><img src="art/u_huis.webp" alt=""><small>Kamer</small></button>
+    <button id="bBak" class="aan"><img src="art/u_bak.webp" alt=""><small>Terrarium</small></button>
+    <button id="bSpullen"><img src="art/u_tas.webp" alt=""><small>Spullen</small></button>
+    <button id="bVraag"><img src="art/u_boek.webp" alt=""><small>Leerschool</small></button>
+  </nav>
 </section>
 
 <!-- DIALOOG -->
@@ -60,8 +67,10 @@
 <script src="lp.js"></script>
 <script src="dier.js"></script>
 <script src="beeld.js"></script>
+<script src="bak.js"></script>
 <script src="hand.js"></script>
 <script src="game.js"></script>
+<script src="ui.js"></script>
 <script>
 if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 </script>

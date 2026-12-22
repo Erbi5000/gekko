@@ -22,7 +22,7 @@ Bij een nieuwe gekko kies je eerst de soort. De luipaardgekko heeft eigen data (
 Voor beide soorten: insecten zichtbaar jagen, gekko loopt 's avonds rond, kijkopdrachten (tik op de gekko) en wennen aan je hand (bijten bij schrikken).
 
 ## Baardagaam, korenslang en wandelende tak (18 dec 2026)
-Drie extra dieren, naast de twee gekko's. Data in `data_ex.js` (`DIER_EXTRA`), spel in `dier.js` (tekenen, acties, nacht-simulatie). `game.js` schakelt via `D.gen` naar `dier.js`. Opslag: `baard.v1`, `slang.v1`, `tak.v1`. Beelden: `art/xb_*` (baardagaam), `art/xs_*` (slang), `art/xt_*` (tak), `art/xi_*` (spullen), `art/bg_*_kamer.webp`; bronnen in `art/bron/x/`.
+Drie extra dieren, naast de twee gekko's. Data in `data_ex.js` (`DIER_EXTRA`), spel in `dier.js` (tekenen, acties, nacht-simulatie). `game.js` schakelt via `D.gen` naar `dier.js`. Opslag: `baard.v1`, `slang.v1`, `tak.v1`. Beelden: `art/xb_*` (baardagaam), `art/xs_*` (slang), `art/xt_*` (tak), `art/xi_*` (spullen); bronnen in `art/bron/x/`.
 - Baardagaam: overdag actief, spot + UVB, groente elke dag, insecten (jong vaak, volwassen weinig).
 - Korenslang: 's nachts actief, warmtemat + thermostaat, slot op de bak, ontdooide muis (eerst klein, later groter), vervellen in de vochtige schuilplaats.
 - Wandelende tak: bladeren van braam/eik/klimop in een dicht potje, een paar keer per week sproeien, eitjes zonder mannetje. Eitjes weggooien = vriezer en restafval, nooit buiten.
@@ -31,9 +31,11 @@ Drie extra dieren, naast de twee gekko's. Data in `data_ex.js` (`DIER_EXTRA`), s
 Na het terrarium kies je de kamer (`S.kamer`: koud/warm/woon/raam, `stapKamer` en `kamerNacht` in `dier.js`). Een ongestookte slaapkamer geeft in de winter (nov-mrt, echte datum) nachten van 12-15 °C, met gevolgen per soort. Voor het raam: te heet.
 
 
-## Beeld (v23)
+## Beeld en bediening (v24)
 
-- `beeld.js`: licht, schaduw, bodems (`art/v_*`) en lampen/meter als onderdeel van de bak (`art/f_*`).
-- `hand.js`: de hand in de bak en "Hoe voelt dat?".
+- `bak.js`: de binnenkant van de bak. Eén veld van 936 x 830 voor alle dieren: plek en maat van de spullen (`BAK`), waar het dier zit (`plek`), schaduw, licht en avond. Verplaatste spullen staan in `S.plek`; oude `S.pos` wordt omgerekend.
+- `ui.js`: naamkaart, ronde meters, de vier knoppen (`GROEP`), de balk onderaan en het startscherm.
+- `beeld.js`: iconen in de tekst. `hand.js`: de hand in de bak en "Hoe voelt dat?".
+- `art/p_*` achtergrond per dier (dag en `_n` nacht), `art/w_*` bodems, `art/n_*` spullen en `art/u_*` onderdelen van de bediening. `p_*`, `n_*`, `u_*` en `held.webp` zijn gemaakt uit Jaspers voorbeeldfoto (22 dec 2026).
 - `iconen.js`: iconen uit Phosphor Icons (MIT-licentie, https://phosphoricons.com).
-- `art/hand.webp` is gerenderd van het handmodel uit WebXR Input Profiles (MIT-licentie). Lampen, meter en de iconen `art/ic_*` zijn zelf gemaakte 3D-beelden.
+- `art/hand.webp` is gerenderd van het handmodel uit WebXR Input Profiles (MIT-licentie). `art/f_*` en `art/ic_*` zijn zelf gemaakte 3D-beelden.

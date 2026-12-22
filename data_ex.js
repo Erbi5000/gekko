@@ -7,7 +7,7 @@ const DIER_EXTRA = {};
 // ---------------- BAARDAGAAM ----------------
 DIER_EXTRA.baard = {
   id:'baard', naam:'baardagaam', Naam:'Baardagaam', mv:'baardagamen', em:'🐉', gen:true,
-  bg:'art/bg_baard_kamer.webp', actief:'dag', eenheid:'g', jaren:'10 tot 15 jaar',
+  actief:'dag', eenheid:'g', jaren:'10 tot 15 jaar',
   start:4, baby:60, volw:350, maxG:500, sexG:120, kleinMax:250, morph:'normaal', bodem:'beuken',
   kiesTekst:'Baardagamen wonen het liefst alleen. Je kiest er dus één. Of het een jongen of een meisje is, zie je pas als hij groter is.',
   inrichtTip:'Wat heeft een baardagaam nodig? Denk aan een hete plek onder de lamp, UVB-licht, een koele kant om af te koelen, een schuilplek, een klimtak en meten.',
@@ -95,7 +95,7 @@ DIER_EXTRA.baard = {
 // ---------------- KORENSLANG ----------------
 DIER_EXTRA.slang = {
   id:'slang', naam:'korenslang', Naam:'Korenslang', mv:'korenslangen', em:'🐍', gen:true,
-  bg:'art/bg_slang_kamer.webp', actief:'nacht', eenheid:'g', jaren:'15 tot 25 jaar',
+  actief:'nacht', eenheid:'g', jaren:'15 tot 25 jaar',
   start:7, baby:40, volw:300, maxG:600, sexG:9999, kleinMax:80, morph:'normaal', bodem:'beuken',
   kiesTekst:'Korenslangen wonen alleen. Ze kunnen elkaar zelfs opeten! Je kiest er dus één. Of het een jongen of meisje is, kan alleen een dierenarts zien.',
   inrichtTip:'Wat heeft een korenslang nodig? Denk aan een warme en een koele kant, schuilplekken aan beide kanten, een grote waterbak, iets om in te klimmen, een vochtig vervelbakje en: een slot!',
@@ -187,7 +187,7 @@ DIER_EXTRA.slang = {
 // ---------------- WANDELENDE TAK ----------------
 DIER_EXTRA.tak = {
   id:'tak', naam:'wandelende tak', Naam:'Wandelende tak', mv:'wandelende takken', em:'🌿', gen:true, insect:true,
-  bg:'art/bg_tak_kamer.webp', actief:'nacht', eenheid:'cm', jaren:'ongeveer 1 jaar',
+  actief:'nacht', eenheid:'cm', jaren:'ongeveer 1 jaar',
   start:1.4, baby:4, volw:8, maxG:10, sexG:0, kleinMax:5, morph:'groen', bodem:'papier',
   kiesTekst:'Je kiest een Indische wandelende tak. Bijna alle Indische wandelende takken zijn meisjes! Ze kunnen eitjes leggen zonder mannetje.',
   inrichtTip:'Wat heeft een wandelende tak nodig? Denk aan verse bladeren om te eten, hoogte om te vervellen, iets om aan te hangen en een veilig waterpotje.',

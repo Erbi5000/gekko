@@ -5,7 +5,7 @@ const MORPHS_LP = {
   macksnow:  {naam:'Mack snow',  tekst:'wit en lila met zwarte stippen'}
 };
 
-// x,y,w in pixels van de kamerfoto bg_lp_kamer (864x1152).
+// De plek en maat in de bak staan in bak.js.
 const ITEMS_LP = {
   spot:     {naam:'Warmtelamp',            img:'art/lp_i_spot.webp', a:0.957,    x:522,y:498,w:105, laag:'voor',   soort:'warmte', uitleg:'Goed! Een warmtelamp op het gaas maakt een warme plek tot 35 °C. De andere kant blijft koel. Zo kiest de gekko zelf.'},
   uvb:      {naam:'UVB-lamp',              img:'art/s_uvb.webp', a:0.58,        x:170,y:467,w:230, laag:'voor',   soort:'licht',  uitleg:'Goed! Een UVB-lamp, 12 uur per dag. Daarmee kan de gekko kalk opnemen.'},

@@ -41,10 +41,9 @@
     <button class="ib" id="bWissel" title="Ander dier">🔁</button>
     <button class="ib" id="bVraag" title="Weet jij het?">❓</button>
     <button class="ib" id="bBoek" title="Expertboek">📖</button>
-    <button class="ib" data-fs title="Volledig scherm">⛶</button>
     <button class="ib" id="bMenu" title="Menu">☰</button>
   </header>
-  <div class="scenebox"><div class="scene" id="scene"></div></div>
+  <div class="scenebox" id="scenebox"><div class="scene" id="scene"></div></div>
   <div class="meters" id="meters"></div>
   <div class="acts" id="acts"></div>
   <div class="bottom"><button class="btn wide" id="bVolgende"></button><div class="klok" id="klok"></div></div>
@@ -54,11 +53,14 @@
 <div class="dlg" id="dlg" hidden><div class="dlgbox" id="dlgbox"></div></div>
 <div class="toast" id="toast" hidden></div>
 
+<script src="iconen.js"></script>
 <script src="data.js"></script>
 <script src="data_lp.js"></script>
 <script src="data_ex.js"></script>
 <script src="lp.js"></script>
 <script src="dier.js"></script>
+<script src="beeld.js"></script>
+<script src="hand.js"></script>
 <script src="game.js"></script>
 <script>
 if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}

@@ -4,8 +4,8 @@
 const LP_ASP = {loop:.355, voor:.52, lik:.37, rust:.27};
 const ACTS_LP = [
   ['mos','Mos nat','art/lp_i_vochtig.webp'], ['insect','Insecten','art/lp_s_krekels.webp'], ['water','Water','art/lp_i_water.webp'],
-  ['schoon','Schoon- maken','🧽'], ['weeg','Wegen','art/s_weegschaal.webp'], ['kijk','Bekijken','🔍'],
-  ['hand','Op je hand','✋'], ['inricht','Inrichten','art/lp_i_grot.webp'], ['vet','Dieren- arts','🩺']
+  ['schoon','Schoon- maken','art/ic_spons.webp'], ['weeg','Wegen','art/s_weegschaal.webp'], ['kijk','Bekijken','art/ic_loep.webp'],
+  ['hand','Op je hand','art/ic_hand.webp'], ['inricht','Inrichten','art/lp_i_grot.webp'], ['vet','Dieren- arts','art/ic_steth.webp']
 ];
 
 function gekkoSpriteLP(pose){
@@ -95,18 +95,15 @@ function gekkoHtml(p, nacht){
   const geenStaart = isLP() ? S.staart===false : (!S.staart && !(S.morph==='flame' && !isBaby()));
   const clip = geenStaart ? `clip-path:inset(0 ${p.flip?'0 0 46%':'46% 0 0'});` : '';
   const tril = S.ziek.rachitis ? ' trilt' : '';
-  const licht = nacht && !zoomAan ? ' brightness(.78) saturate(.85)' : '';
-  return `<img class="gek${tril}" src="${gekkoSprite(p.pose)}" style="left:${pctX(p.x)};top:${pctY(p.y)};width:${pctW(w)};transform:${tr};filter:${gekkoFilter()}${licht} drop-shadow(0 3px 3px rgba(0,0,0,.35));${clip}" alt="">`;
+  const licht = ' '+TINT[D.id] + (nacht && !zoomAan ? ' brightness(.74) saturate(.8)' : '');
+  return dierSchaduw(p, w, w*(SPRITE_ASP[gekkoSprite(p.pose).slice(4,-5)]||.4)) + `<img class="gek${tril}" src="${gekkoSprite(p.pose)}" style="left:${pctX(p.x)};top:${pctY(p.y)};width:${pctW(w)};transform:${tr};filter:${gekkoFilter()}${licht} drop-shadow(0 3px 3px rgba(0,0,0,.35));${clip}" alt="">`;
 }
 
 function sceneLP(nacht, donker){
   let h = '';
-  const b = D.BODEMS[S.bodem] || D.BODEMS.lei;
+  if(!D.BODEMS[S.bodem]) S.bodem = 'lei';
   // bodem: vloer van het terrarium (bovenvlak in perspectief)
-  h += `<div class="soil" style="left:${pctX(112)};top:${pctY(780)};width:${pctW(640)};height:${pctH(138)};border-radius:0;${donker}
-    clip-path:polygon(13.75% 0,85.9% 0,100% 30%,100% 100%,0 100%,0 30%);
-    background:linear-gradient(to bottom,rgba(0,0,0,.22),rgba(0,0,0,0) 35%,rgba(0,0,0,0) 80%,rgba(0,0,0,.28)),url(${b.tex}) 0 0/50% auto repeat"></div>`;
-  if(!nacht && lampAan()) h += `<div style="position:absolute;left:${pctX(470)};top:${pctY(700)};width:${pctW(220)};height:${pctH(220)};background:radial-gradient(circle,rgba(255,190,90,.30),transparent 65%);pointer-events:none"></div>`;
+  h += vloerHtml(donker);
     // muur en lampen apart; spullen op de bodem op volgorde van voor naar achter
   const boven = ['spot','uvb'], muur = ['meter','lamp'];
   for(const id of muur) if(heeft(id)) h += itemHtml(id, donker);
@@ -119,7 +116,6 @@ function sceneLP(nacht, donker){
   S.poep.forEach(pp => h += `<div class="poep" style="left:${pctX(pp[0])};top:${pctY(pp[1])};width:${pctW(16)};height:${pctH(9)};${donker}"></div>`);
   const oe = off('vochtig');
   for(let i=0;i<S.eitjes;i++) h += `<div class="ei" style="left:${pctX(318+oe.dx+i*14)};top:${pctY(868+oe.dy)};width:${pctW(13)};height:${pctH(16)};${donker}"></div>`;
-  if(nacht && heeft('lamp')) h += `<div style="position:absolute;left:${pctX(60)};top:${pctY(580)};width:${pctW(190)};height:${pctH(190)};background:radial-gradient(circle,rgba(190,170,255,.45),transparent 65%);pointer-events:none"></div>`;
   return h;
 }
 
@@ -169,13 +165,9 @@ function hintLP(){
 }
 
 // ---------- spullen verplaatsen (beide soorten) ----------
-function pos(id){ const i = D.ITEMS[id], p = S.pos && S.pos[id]; return p ? {...i, x:p.x, y:p.y} : i; }
+function pos(id){ const i = D.ITEMS[id], p = S.pos && S.pos[id]; return p ? {...i, x:p.x, y:lampInBak(i) ? i.y : p.y} : i; }
 function off(id){ const i = D.ITEMS[id], p = S.pos && S.pos[id]; return p && i ? {dx:p.x-i.x, dy:p.y-i.y} : {dx:0, dy:0}; }
 let verplaats = false;
-function itemHtml(id, donker){
-  const i = pos(id);
-  return `<img ${verplaats?`class="sleep" data-id="${id}"`:''} src="${i.img}" style="left:${pctX(i.x)};top:${pctY(i.y)};width:${pctW(i.w)};${donker}" alt="">`;
-}
 // Waar mag iets staan? [xmin, xmax, ymin, ymax] voor de linkerbovenhoek, in pixels van de kamerfoto.
 function grenzen(id, x){
   if(D.gen) return grenzenX(id, x);
@@ -513,16 +505,16 @@ document.getElementById('scene').addEventListener('click', e => { if(e.target.cl
 // ---------- wennen aan je hand (beide soorten) ----------
 function tamTekst(){
   const t = S.tam||0;
-  return t<20 ? 'nog helemaal niet gewend aan je hand' : t<50 ? 'begint aan je hand te wennen' : t<80 ? 'al aardig gewend aan je hand' : 'helemaal gewend aan je hand';
+  return t<20 ? 'nog helemaal niet gewend aan je hand' : t<50 ? 'al een beetje gewend aan je hand' : t<80 ? 'al aardig gewend aan je hand' : 'helemaal gewend aan je hand';
 }
 function wennenNacht(){
   S.zonderHand = S.t.hand ? 0 : (S.zonderHand||0)+1;
   if(S.zonderHand > 7) S.tam = Math.max(0, (S.tam||0)-1);
 }
-const bijt = reden => `<div class="expert bad"><div class="av">🫢</div><div><b>Hap! ${esc(S.naam)} bijt in je vinger.</b> ${reden} Het doet bijna geen pijn, maar je schrikt er wel van.</div></div>` + leer('bijten');
+const bijt = reden => `<div class="expert bad"><div class="av">🫢</div><div><b>Hap! ${esc(S.naam)} bijt in je vinger.</b> ${reden}</div></div>` + leer('bijten');
 function opHand(){
   const n = esc(S.naam);
-  dlg(`<h2>Op je hand</h2><p>${n} is ${tamTekst()}. Wat doe je?</p><div class="choices">
+  dlg(`<h2>Op je hand</h2>${podiumHtml()}<p>${n} is ${tamTekst()}. Wat doe je?</p><div class="choices">
     <button class="choice" data-k="wennen"><div class="em">🖐️</div><div><b>Hand stil in het terrarium leggen</b><span>${hij()==='zij'?'Ze':'Hij'} mag zelf komen ruiken.</span></div></button>
     <button class="choice" data-k="rustig"><div class="em">🤲</div><div><b>Hand ervoor houden</b><span>Laat ${hem()} zelf op je hand lopen.</span></div></button>
     <button class="choice" data-k="boven"><div class="em">🫳</div><div><b>Snel van boven pakken</b></div></button>
@@ -530,20 +522,21 @@ function opHand(){
     </div><div id="hUit"></div><div class="row"><button class="btn ghost" onclick="sluit()">Klaar</button></div>`,
     {onclick: e => {
       const c = e.target.closest('.choice'); if(!c) return;
-      const k = c.dataset.k; let t = '';
+      const k = c.dataset.k; let t = '', uit = 'vlucht', los = false;
+      const hoe = k==='boven' || k==='staart' ? k : 'gewoon', hap = reden => { uit = 'hap'; return bijt(reden); };
       S.t.hand = (S.t.hand||0)+1; S.tam = S.tam||0;
       const voerGeur = S.t.insect && S.fase==='avond' && kans(.35);
       if(S.fase==='dag'){
         S.stress = clamp(S.stress+12,0,100);
         t += expert(n+' lag te slapen en schrikt wakker. Overdag kun je '+(hij()==='zij'?'haar':'hem')+' beter met rust laten.','bad');
-        if(k!=='staart' && S.tam<50 && kans(.3)){ t += bijt(''+Hij()+' was nog half in slaap en schrok.'); document.querySelectorAll('.choice').forEach(x=>x.disabled=true); $('#hUit').innerHTML = t; save(); render(); return; }
+        if(k!=='staart' && S.tam<50 && kans(.3)){ t += hap(''+Hij()+' was nog half in slaap en schrok.'); handKlaar(t, uit, hoe); save(); render(); return; }
       }
       if(k==='wennen'){
-        if(S.t.hand>1){ S.stress = clamp(S.stress+3,0,100); t += expert('Eén keer per avond is genoeg. Anders wordt het te druk voor '+(hij()==='zij'?'haar':'hem')+'.'); }
-        else if(voerGeur){ S.stress = clamp(S.stress+3,0,100); t += bijt('Je hand ruikt nog naar insecten, dus '+hij()+' dacht dat je vinger eten was! Was na het voeren eerst je handen.'); }
+        if(S.t.hand>1){ uit = 'ver'; S.stress = clamp(S.stress+3,0,100); t += expert('Eén keer per avond is genoeg. Anders wordt het te druk voor '+(hij()==='zij'?'haar':'hem')+'.'); }
+        else if(voerGeur){ S.stress = clamp(S.stress+3,0,100); t += hap('Je hand ruikt nog naar insecten, dus '+hij()+' dacht dat je vinger eten was! Was na het voeren eerst je handen.'); }
         else {
           S.tam = clamp(S.tam + (S.fase==='avond' ? (isBaby()?6:9) : 2), 0, 100);
-          t += expert(isLP() ? n+' komt voorzichtig kijken en likt even aan je vinger. Zo ruikt '+hij()+' wie je bent.' : n+' kijkt naar je hand en stapt er even op. '+(hij()==='zij'?'Ze':'Hij')+' went aan je geur.','good');
+          uit = S.fase==='avond' ? handStap() : 'ver'; t += expert(handStapTekst(uit), uit==='ver'?'':'good');
         }
         t += leer('wennen');
       }
@@ -552,23 +545,23 @@ function opHand(){
           S.stress = clamp(S.stress+6,0,100);
           t += expert(n+' rent weg en verstopt zich. '+(hij()==='zij'?'Ze':'Hij')+' is nog niet aan je gewend. Leg eerst een paar avonden je hand stil in het terrarium.'+(isBaby()?' Baby\'s zijn extra schrikkerig.':''),'bad') + leer('wennen');
         } else if(voerGeur){
-          t += bijt('Je hand ruikt nog naar insecten. Was na het voeren eerst je handen.');
+          t += hap('Je hand ruikt nog naar insecten. Was na het voeren eerst je handen.');
         } else {
-          S.tam = clamp(S.tam+4,0,100);
+          S.tam = clamp(S.tam+4,0,100); uit = S.t.hand>1 ? 'ver' : S.tam<50 ? 'poten' : 'op';
           S.stress = clamp(S.stress + (S.t.hand>1?10:2),0,100);
-          t += expert(S.t.hand>1 ? 'Alweer? Te vaak oppakken geeft stress. Kijken is ook leuk!' : n+' loopt rustig over je hand. '+(isBaby()?'Wat is '+hij()+' klein!':isLP()?'Voel je de zachte teentjes met nageltjes?':'Voel je de plakkerige teentjes?'), S.t.hand>1?'bad':'good') + leer('hand');
+          t += expert(S.t.hand>1 ? 'Alweer? Te vaak oppakken geeft stress. Kijken is ook leuk!' : (uit==='op' ? n+' loopt rustig over je hand.'+(isBaby()?' Wat is '+hij()+' klein!':'') : n+' zet '+zijn()+' voorpootjes op je vingers en stapt dan toch weer terug. Bijna!'), S.t.hand>1?'bad':'good') + leer('hand');
         }
       }
       if(k==='boven'){
         S.stress = clamp(S.stress+20,0,100); S.tam = Math.max(0, S.tam-10);
-        if(kans(S.tam<50?.6:.3)) t += bijt('Van boven pakken voelt voor een klein dier als een roofvogel. '+Hij()+' was bang.');
+        if(kans(S.tam<50?.6:.3)) t += hap('Van boven pakken voelt voor een klein dier als een roofvogel. '+Hij()+' was bang.');
         else t += expert(n+' schrikt enorm en springt weg! Van boven pakken voelt voor een klein dier als gevaar.','bad');
         t += leer('hand');
       }
       if(k==='staart'){
         S.tam = Math.max(0, S.tam-15);
         if(S.staart===true){
-          S.staart = false; S.staartDag = S.dag; S.stress = clamp(S.stress+30,0,100);
+          los = true; S.staart = false; S.staartDag = S.dag; S.stress = clamp(S.stress+30,0,100);
           if(isLP()){ S.verzadigd = clamp(S.verzadigd-20,0,100);
             t += expert('Oh nee! De staart laat los en kronkelt nog even. Er groeit een nieuwe staart, maar die is korter en zonder patroon. En '+zijn()+' voorraad vet is weg.','bad'); }
           else t += expert('Oh nee! De staart laat los. '+n+' blijft gezond, maar de staart groeit nooit meer terug.','bad');
@@ -576,7 +569,7 @@ function opHand(){
         } else t += expert(S.staart==='nieuw' ? 'Nee! Ook een nieuwe staart kan weer loslaten. Pak een gekko nooit bij de staart.' : n+' heeft geen staart om vast te pakken…','bad');
       }
       t += leer('handen');
-      $('#hUit').innerHTML = t; document.querySelectorAll('.choice').forEach(x=>x.disabled=true); save(); render();
+      handKlaar(t, uit, hoe, los); save(); render();
     }});
 }
 

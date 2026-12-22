@@ -29,3 +29,11 @@ Drie extra dieren, naast de twee gekko's. Data in `data_ex.js` (`DIER_EXTRA`), s
 
 ## Waar staat het terrarium?
 Na het terrarium kies je de kamer (`S.kamer`: koud/warm/woon/raam, `stapKamer` en `kamerNacht` in `dier.js`). Een ongestookte slaapkamer geeft in de winter (nov-mrt, echte datum) nachten van 12-15 °C, met gevolgen per soort. Voor het raam: te heet.
+
+
+## Beeld (v23)
+
+- `beeld.js`: licht, schaduw, bodems (`art/v_*`) en lampen/meter als onderdeel van de bak (`art/f_*`).
+- `hand.js`: de hand in de bak en "Hoe voelt dat?".
+- `iconen.js`: iconen uit Phosphor Icons (MIT-licentie, https://phosphoricons.com).
+- `art/hand.webp` is gerenderd van het handmodel uit WebXR Input Profiles (MIT-licentie). Lampen, meter en de iconen `art/ic_*` zijn zelf gemaakte 3D-beelden.

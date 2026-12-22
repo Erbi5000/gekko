@@ -212,7 +212,7 @@ function stapSoort(){
 }
 function stapTerrarium(){
   let h = `<h2>Stap 1: Welk terrarium?</h2><p>Je ${D.naam} woont hier misschien wel ${D.jaren}. Kies goed!</p><div class="choices">`;
-  for(const [k,t] of Object.entries(D.TERRARIA)) h += `<button class="choice" data-k="${k}"><div class="em">${t.em}</div><div><b>${t.naam}</b></div></button>`;
+  for(const [k,t] of Object.entries(D.TERRARIA)) h += `<button class="choice" data-k="${k}">${bakTekening(t.naam)}<div><b>${t.naam}</b></div></button>`;
   h += `</div><div id="uitleg"></div><div class="row"><button class="btn ghost" id="bStop">Stoppen</button>${eigenDieren().length ? '' : '<button class="btn ghost" id="bSoort">Terug: ander dier</button>'}</div>`;
   dlg(h, {onclick: e => {
     if(e.target.id==='bSoort') return stapSoort();
@@ -227,7 +227,7 @@ function stapTerrarium(){
 }
 function stapBodem(){
   let h = `<h2>Stap 3: Wat leg je op de bodem?</h2><div class="choices">`;
-  for(const [k,b] of Object.entries(D.BODEMS)) h += `<button class="choice" data-k="${k}"><div class="em" style="font-size:30px">${b.em || (k==='kokos'?'🟫':k==='zand'?'🟨':'⬜')}</div><div><b>${b.naam}</b></div></button>`;
+  for(const [k,b] of Object.entries(D.BODEMS)) h += `<button class="choice" data-k="${k}"><img class="staal" src="${b.tex || (k==='kokos' ? 'art/lp_t_aarde.webp' : `art/lp_t_${k}.webp`)}" alt=""><div><b>${b.naam}</b></div></button>`;
   h += `</div><div id="uitleg"></div>`;
   dlg(h, {onclick: e => {
     const b = e.target.closest('.choice'); if(!b) return;
@@ -394,11 +394,12 @@ function render(){
   renderMeters(); renderActs();
   bepaalUitsnede();
   const nacht = S.fase==='avond';
-  const donker = nacht ? 'filter:brightness(.42) saturate(.7) hue-rotate(8deg);' : '';
+  const donker = nacht ? 'filter:'+NACHT+';' : '';
   const sc0 = D.gen ? {bg:D.bg, W:864, H:1152} : SCENE[D.id];
   let h = `<img class="bgimg" src="${sc0.bg}" style="width:${sc0.W/CW*100}%;left:${-CX0/CW*100}%;top:${-CY0/CH*100}%;${donker}" alt="">`;
   h += D.gen ? sceneX(nacht, donker) : isLP() ? sceneLP(nacht, donker) : sceneWimper(nacht, donker);
   h += `<div class="mist" id="mist"></div>`;
+  h += lichtLaag(nacht);
   sc.innerHTML = zoomLaag(h, nacht) + `<div class="hint">${hint()}</div>`;
   fitScene();
   // gekko loopt rustig naar zijn nieuwe plek
@@ -406,21 +407,23 @@ function render(){
   if(g){
     const nl = g.style.left, nt = g.style.top;
     if(gekPos && gekPos.soort===D.id && (gekPos.l!==nl || gekPos.t!==nt)){ g.style.transition='none'; g.style.left=gekPos.l; g.style.top=gekPos.t; g.getBoundingClientRect(); g.style.transition=''; g.style.left=nl; g.style.top=nt; }
-    gekPos = {l:nl, t:nt, soort:D.id};
+    const sch = sc.querySelector('.gekschaduw');
+    if(sch && gekPos && gekPos.soort===D.id && gekPos.sl){ const a = sch.style.left, b = sch.style.top; sch.style.transition='none'; sch.style.left=gekPos.sl; sch.style.top=gekPos.st; sch.getBoundingClientRect(); sch.style.transition=''; sch.style.left=a; sch.style.top=b; }
+    gekPos = {l:nl, t:nt, soort:D.id, sl:sch && sch.style.left, st:sch && sch.style.top};
   } else gekPos = null;
 
   $('#bWissel').hidden = !S.naam;
-  $('#cNaam').textContent = S.naam ? `${D.em||'🦎'} ${S.naam}` : 'Nieuw terrarium';
-  $('#cDag').textContent = `Dag ${S.dag} ${S.fase==='dag'?'☀️':'🌙'}`; $('#cDag').title = S.fase==='dag'?'overdag':'avond';
+  $('#cNaam').innerHTML = `<img src="${KEUZE[D.id].img}" alt=""><span>${S.naam ? esc(S.naam) : 'Nieuw terrarium'}</span>`;
+  $('#cDag').textContent = `${S.fase==='dag'?'☀️':'🌙'} Dag ${S.dag}`; $('#cDag').title = S.fase==='dag'?'overdag':'avond';
   renderMeters(); renderActs();
-  $('#bVolgende').textContent = S.fase==='dag' ? '🌙  Het wordt avond' : `😴  Slapen gaan → dag ${S.dag+1}`;
+  $('#bVolgende').textContent = S.fase==='dag' ? '🌙 Het wordt avond' : `😴 Slapen gaan, naar dag ${S.dag+1}`;
   $('#bVolgende').disabled = !S.naam; $('#bVolgende').classList.toggle('ghost', S.fase==='dag');
-  $('#klok').textContent = `⏰ De echte klok loopt ook door. Kom elke dag even kijken, anders mist ${S.naam||'je '+D.naam} ${D.id==='tak'?'haar':'zijn'} verzorging!`;
+  $('#klok').textContent = 'De echte klok loopt ook door. Kom elke dag even kijken.';
 }
 function sceneWimper(nacht, donker){
   let h = '';
   const b = D.BODEMS[S.bodem];
-  if(b.kleur) h += `<div class="soil" style="left:${pctX(438)};top:${pctY(552)};width:${pctW(472)};height:${pctH(100)};${donker}background:${b.kleur}${S.bodem==='zand'?';background-image:radial-gradient(#c9ab70 1px,transparent 1.5px);background-size:6px 6px':''}"></div>`;
+  if(b.kleur) h += vloerHtml(donker);
   const it = id => itemHtml(id, donker);
   for(const id of D.ITEM_VOLGORDE) if(heeft(id) && D.ITEMS[id].laag==='achter') h += it(id);
   // voer in het bakje
@@ -437,16 +440,15 @@ function sceneWimper(nacht, donker){
   for(let i=0;i<S.eitjes;i++) h += `<div class="ei" style="left:${pctX(588+i*16)};top:${pctY(596)};${donker}"></div>`;
   h += `<img src="art/fr_bar.webp" style="left:${pctX(416)};top:${pctY(474)};width:${pctW(512)};${donker}" alt="">`;
   h += `<img src="art/fr_onder.webp" style="left:${pctX(412)};top:${pctY(644)};width:${pctW(520)};${donker}" alt="">`;
-  if(nacht && heeft('lamp')) h += `<div style="position:absolute;left:${pctX(380)};top:${pctY(40)};width:${pctW(200)};height:${pctH(200)};background:radial-gradient(circle,rgba(190,170,255,.45),transparent 65%);pointer-events:none"></div>`;
   return h;
 }
 function bepaalUitsnede(){
   const box = document.querySelector('.scenebox'); if(!box) return;
   const r = box.getBoundingClientRect(); if(!r.height || !r.width) return;
   if(D.gen) return uitsnedeX(r);
-  if(isLP()){ CX0 = 56; CW = 756; CH = Math.round(clamp(CW*r.height/r.width, 560, 950)); CY0 = 1010 - CH; return; }
+  if(isLP()){ CX0 = 78; CW = 708; CH = Math.round(clamp(CW*r.height/r.width, 560, 950)); CY0 = 1010 - CH; return; }
   CY0 = 0; CH = 756;
-  CW = Math.round(clamp(756*r.width/r.height, 580, 744)); CX0 = Math.round(672 - CW/2);
+  CW = Math.round(clamp(756*r.width/r.height, 560, 1200)); CX0 = Math.round(672 - CW/2);
 }
 function fitScene(){
   const box = document.querySelector('.scenebox'), sc = $('#scene'); if(!box) return;
@@ -475,8 +477,8 @@ function renderMeters(){
 }
 const ACTS = [
   ['sproei','Sproeien','art/s_spuit.webp'], ['voer','Voer maken','art/s_papje.webp'], ['insect','Insecten','art/s_meelwormen.webp'],
-  ['water','Water','art/i_waterbak.webp'], ['schoon','Schoon- maken','🧽'], ['weeg','Wegen','art/s_weegschaal.webp'],
-  ['kijk','Bekijken','🔍'], ['hand','Op je hand','✋'], ['inricht','Inrichten','art/i_kurktak.webp'], ['vet','Dieren- arts','🩺']
+  ['water','Water','art/i_waterbak.webp'], ['schoon','Schoon- maken','art/ic_spons.webp'], ['weeg','Wegen','art/s_weegschaal.webp'],
+  ['kijk','Bekijken','art/ic_loep.webp'], ['hand','Op je hand','art/ic_hand.webp'], ['inricht','Inrichten','art/i_kurktak.webp'], ['vet','Dieren- arts','art/ic_steth.webp']
 ];
 function renderActs(){
   const done = D.gen ? doneX() : {mos:S.t.mos, sproei:S.t.sproei, voer:S.t.gevoerd, insect:S.t.insect, water:S.waterDag===S.dag, schoon:S.t.schoon, weeg:S.t.weeg};
@@ -511,7 +513,7 @@ $('#acts').addEventListener('click', e => { const b = e.target.closest('.act'); 
 $('#bVolgende').onclick = volgende;
 $('#bBoek').onclick = () => boek('weetjes');
 $('#bVraag').onclick = () => uitdaging();
-$('#bMenu').onclick = () => dlg(`<h2>Menu</h2><div class="row"><button class="btn ghost" onclick="naamWijzigen()">✏️ Naam veranderen</button></div><div class="row"><button class="btn ghost" onclick="sluit();show('sStart');initStart()">Naar het beginscherm</button><button class="btn" onclick="sluit()">Verder spelen</button></div>`);
+$('#bMenu').onclick = () => dlg(`<h2>Menu</h2><div class="row"><button class="btn ghost" onclick="naamWijzigen()">✏️ Naam veranderen</button><button class="btn ghost" data-fs onclick="sluit()">⛶ Volledig scherm</button></div><div class="row"><button class="btn ghost" onclick="sluit();show('sStart');initStart()">Naar het beginscherm</button><button class="btn" onclick="sluit()">Verder spelen</button></div>`);
 function naamWijzigen(){
   if(!S || !S.naam) return;
   dlg(`<h2>Naam veranderen ✏️</h2><p>Hoe moet je ${D.gen?D.naam:'gekko'} voortaan heten?</p>

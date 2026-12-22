@@ -1,5 +1,5 @@
 // Bij elke update CACHE ophogen.
-const CACHE = 'gekko-v22';
+const CACHE = 'gekko-v23';
 const FILES = [
   './',
   'index.html',
@@ -192,7 +192,8 @@ const FILES = [
   'art/xt_loop2.webp',
   'art/xt_stok.webp',
   'art/xt_tak.webp',
-  'art/xt_vervel.webp'
+  'art/xt_vervel.webp',
+  'iconen.js','beeld.js','hand.js','art/f_meter.webp','art/f_peer.webp','art/f_spotd.webp','art/f_spotd_aan.webp','art/f_spoti.webp','art/f_spoti_aan.webp','art/f_thermo.webp','art/f_uvbd.webp','art/f_uvbd_aan.webp','art/f_uvbi.webp','art/f_uvbi_aan.webp','art/f_uvbv.webp','art/f_uvbv_aan.webp','art/hand.webp','art/ic_hand.webp','art/ic_lineaal.webp','art/ic_loep.webp','art/ic_spons.webp','art/ic_steth.webp','art/ic_telefoon.webp','art/v_baard_beuken.webp','art/v_baard_kalkzand.webp','art/v_baard_lei.webp','art/v_baard_papier.webp','art/v_baard_zand.webp','art/v_luipaard_aarde.webp','art/v_luipaard_beuken.webp','art/v_luipaard_ceder.webp','art/v_luipaard_espen.webp','art/v_luipaard_kalkzand.webp','art/v_luipaard_lei.webp','art/v_luipaard_papier.webp','art/v_luipaard_zand.webp','art/v_slang_aarde.webp','art/v_slang_beuken.webp','art/v_slang_ceder.webp','art/v_slang_espen.webp','art/v_slang_papier.webp','art/v_slang_zand.webp','art/v_tak_aarde.webp','art/v_tak_zand.webp','art/v_wimper_papier.webp','art/v_wimper_zand.webp'
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('gekko-') && k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });

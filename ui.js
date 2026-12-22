@@ -147,4 +147,19 @@ function initStart(){
   };
 }
 
+// ---------- afsluiten ----------
+// Een geïnstalleerde app kan zichzelf sluiten. Mag dat niet (bijvoorbeeld in een browsertab), dan zeggen we gedag en leggen we uit hoe het wel kan.
+function afsluiten(){
+  if(S && S.naam) save();
+  if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if($('#dag')) return;
+  const el = document.createElement('div'); el.id = 'dag';
+  el.innerHTML = `<div><img src="icons/icon-192.png" alt=""><h2>${(new Date().getHours()>=19 || new Date().getHours()<5) ? 'Welterusten!' : 'Tot straks!'}</h2><p>Alles is bewaard.</p><p class="small" hidden>Je kunt de app nu wegvegen, of op de thuisknop van je tablet drukken.</p><button class="btn ghost" hidden>Toch verder spelen</button></div>`;
+  document.body.append(el); el.querySelector('button').onclick = () => el.remove();
+  setTimeout(() => window.close(), 900);
+  setTimeout(() => el.querySelectorAll('[hidden]').forEach(e => e.hidden = false), 1500);
+}
+$('#bAf').onclick = afsluiten;
+document.addEventListener('visibilitychange', () => { const d = $('#dag'); if(!document.hidden && d) d.remove(); });
+
 initStart();

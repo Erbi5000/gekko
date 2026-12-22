@@ -39,3 +39,8 @@ Na het terrarium kies je de kamer (`S.kamer`: koud/warm/woon/raam, `stapKamer` e
 - `art/p_*` achtergrond per dier (dag en `_n` nacht), `art/w_*` bodems, `art/n_*` spullen en `art/u_*` onderdelen van de bediening. `p_*`, `n_*`, `u_*` en `held.webp` zijn gemaakt uit Jaspers voorbeeldfoto (22 dec 2026).
 - `iconen.js`: iconen uit Phosphor Icons (MIT-licentie, https://phosphoricons.com).
 - `art/hand.webp` is gerenderd van het handmodel uit WebXR Input Profiles (MIT-licentie). `art/f_*` en `art/ic_*` zijn zelf gemaakte 3D-beelden.
+
+## Zelf doen, Zorgproef en fotoboek (v26)
+
+- `doe.js`: verzorgen met je vinger: sproeien (vegen), poep (tikken), water (vasthouden), schrobben (wrijven), voeren met de pincet. Ook de geluiden (in code, aan/uit in Instellingen, `gekko.geluid`).
+- `proef.js`: `S.echt` = per echte dag wat nodig was en gedaan is (doorklikken telt niet), `S.proef` = Zorgproef van 14 of 30 goede dagen met diploma, `S.album` = fotoboek met momenten.

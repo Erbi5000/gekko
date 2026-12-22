@@ -41,6 +41,8 @@ function volMeter(titel, v, kleur, icoontje, onder, klas){
 }
 const staat = (v, [a,b], ruim) => v>=a && v<=b ? '' : v>=a-ruim && v<=b+ruim ? 'warn' : 'bad';
 const HAP = {slang:'xi_muis', tak:'u_sprig'};
+// Wat hij vandaag at telt meteen mee op de meter; de nacht rekent het echt uit.
+const etenNu = () => clamp((S.verzadigd??80) + (S.t.pincet || S.t.muis || (S.t.insect && wakker()) ? 40 : 0) + (S.t.groente ? 25 : 0), 0, 100);
 function renderMeters(){
   let h = ''; const zie = heeft('meter') || heeft('thermo');
   if(zie){
@@ -48,7 +50,7 @@ function renderMeters(){
     h += zoneMeter('Temperatuur', w.t, w.ok, w.schaal, `${Math.round(w.t)}°`, plaatje('u_zon'), w.koel!==undefined ? `koele kant ${Math.round(w.koel)}°` : k ? (w.t<w.ok[0]?'te koud':'te warm') : 'goed', k);
     h += zoneMeter('Vochtigheid', lcv, vo, [0,100], `${lcv}%`, plaatje('u_drup'), kv ? (lcv<vo[0]?'te droog':'te nat') : 'goed', kv);
   } else h += wijzer('Temperatuur','<i>?</i>','geen meter',`<path d="${boogPad(0,1)}" class="b0"/>`,'warn') + wijzer('Vochtigheid','<i>?</i>','geen meter',`<path d="${boogPad(0,1)}" class="b0"/>`,'warn');
-  const e = clamp(S.verzadigd??80, 0, 100);
+  const e = etenNu();
   h += volMeter('Eten', e, e<25?'brood':e<50?'boranje':'bgroen', plaatje(HAP[D.id]||'u_hap'), e>=75?'buikje vol':e>=50?'genoeg':e>=25?'heeft trek':'grote honger', e<25?'bad':e<50?'warn':'');
   if(D.id==='tak'){ const b = clamp(S.blad||0,0,100); h += volMeter('Bladeren', b, b<30?'brood':b<60?'boranje':'bgroen', plaatje('u_sprig'), b>=60?'vers':b>=30?'beetje slap':'verdroogd', b<30?'bad':b<60?'warn':''); }
   else { const vers = S.waterDag===S.dag, v = isLP() ? clamp(100-(S.dorst||0)*34, 0, 100) : clamp(S.vocht??80, 0, 100);
@@ -113,7 +115,7 @@ function toestand(){
   if(Object.values(S.ziek).some(z=>!z.beh)) return ['Voelt zich niet goed','bad'];
   if(D.id==='slang' && S.weg) return ['Ontsnapt! Ga snel zoeken','bad'];
   const n = nodig();
-  if((S.verzadigd??80) < 25) return ['Heeft grote honger','bad'];
+  if(etenNu() < 25) return ['Heeft grote honger','bad'];
   if(n.blad) return ['Wil verse bladeren','warn'];
   if(n.water) return ['Wil schoon water','warn'];
   if(n.voeren) return ['Heeft trek','warn'];

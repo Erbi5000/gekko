@@ -151,7 +151,7 @@ function mosNat(){
       if(c.dataset.k==='mos'){
         if(!heeft('vochtig')) t = expert('Je hebt nog geen vochtige schuilplaats. Zet er een in via Inrichten.','bad') + leer('mos');
         else if(S.mos>=70) t = expert('Het mos is nog nat genoeg. Om de paar dagen is genoeg.');
-        else { S.mos = 100; S.t.mos = true; S.stats.sproei++; t = expert('Het mos is weer nat. Hier kan '+esc(S.naam)+' makkelijk vervellen.','good') + leer('mos'); }
+        else { const i = ip('vochtig'); return doeSproei({tekst:'Sproei op het mos in de vochtige schuilplaats', zone:{x:i.mx, y:i.my, r:i.w*.62, mis:'Alleen op het mos! De rest moet droog blijven.'}, keer:5, klaar:() => { S.mos = 100; S.t.mos = true; S.stats.sproei++; naDoen('Mos nat', expert('Het mos is weer nat. Hier kan '+esc(S.naam)+' makkelijk vervellen.','good') + leer('mos')); }}); }
       } else {
         S.luchtvocht = 75; S.t.nat = true; S.stress = clamp(S.stress+5,0,100); S.stats.sproei++;
         t = expert('Nu is alles nat. Een luipaardgekko komt uit een droog gebied. In een nat terrarium kan hij longontsteking krijgen.','bad') + leer('vocht');
@@ -200,8 +200,7 @@ function insectenLP(){
         if(S.t.viesGevoerd) txt += expert('Let op: de voerbak was nog vies van de vorige keer. Was hem eerst af, anders groeien er bacteriën.','bad');
         txt += leer('insecten') || leer('jagen') || leer('kalk');
         save(); render();
-        dlg(`<h2>Insecten</h2>${txt}<div class="row"><button class="btn" id="bKijk">${avond?'Kijken!':'Oké'}</button></div>`,
-          {onclick: e2 => { if(e2.target.id==='bKijk'){ sluit(); if(avond) jaagStart(); } }});
+        insectGeven('Insecten', txt, soort, avond, jaagStart);
       }
     }});
   teken();

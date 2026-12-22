@@ -190,11 +190,13 @@ const ok = () => `<div class="row"><button class="btn" onclick="sluit()">Oké</b
 function waterX(){
   if(!heeftWater()) return dlg(`<h2>Geen waterbak</h2>${expert('Je hebt nog geen waterbak in het terrarium. Zet er eentje in via Inrichten.','bad')}${ok()}`);
   if(S.waterDag===S.dag) return toast('Het water is al vers.');
-  S.waterDag = S.dag; save(); render();
-  toast(sinds('waterSchoon')>=7 ? 'Vers water! Maar er zit een glibberig laagje in de bak. Was hem af bij Schoonmaken.' : 'Vers water! 💧');
+  doeWater(waterKlaar);
 }
 function sproeiX(){
-  const m = $('#mist'); if(m){ m.classList.add('on'); setTimeout(()=>m.classList.remove('on'), 1200); }
+  if(D.id==='tak') return doeSproei({tekst:'Veeg over de blaadjes', keer:7, klaar:sproeiKlaarX});
+  const l = lampX(); doeSproei({tekst:'Sproei licht aan de koele kant', keer:5, fout:x => heeft('spot') && Math.abs(x-l) < 170 ? 'Hier is het onder de lamp. Ga naar de koele kant!' : '', klaar:sproeiKlaarX});
+}
+function sproeiKlaarX(){
   S.t.sproei = (S.t.sproei||0)+1; S.w.sproei = (S.w.sproei||0)+1; S.stats.sproei++;
   S.luchtvocht = clamp(S.luchtvocht + (D.id==='baard'?10:15), 20, 95);
   let t;
@@ -207,7 +209,7 @@ function sproeiX(){
       : expert(esc(S.naam)+' likt een druppeltje van een blad. Zo drinkt een wandelende tak!','good');
     t += leer('t_drinken');
   }
-  save(); render(); dlg(`<h2>Pssst 💦</h2>${t}${ok()}`);
+  naDoen('Pssst 💦', t);
 }
 function groente(){
   if(S.t.groente) return toast('Er ligt al verse groente.');
@@ -263,8 +265,7 @@ function insectX(){
       t += leer('b_alles') || leer('b_kalk');
       save(); render();
       const dag = S.fase==='dag';
-      dlg(`<h2>Insecten</h2>${t}<div class="row"><button class="btn" id="bKijk">${dag?'Kijken!':'Oké'}</button></div>`,
-        {onclick: e2 => { if(e2.target.id==='bKijk'){ sluit(); if(dag){ render(); setTimeout(()=>{ if(S){ render(); toast(`Hap! ${S.naam} heeft een insect gevangen.`); } }, 3600); } } }});
+      insectGeven('Insecten', t, soort, dag, () => { render(); setTimeout(()=>{ if(S){ render(); toast(`Hap! ${S.naam} heeft een insect gevangen.`); } }, 3600); });
     }});
   teken();
 }
@@ -291,7 +292,10 @@ function muis(){
     <button class="choice" data-g="pincet"><div class="em">🥢</div><div><b>Met een lange pincet</b></div></button>
     <button class="choice" data-g="hand"><div class="em">✋</div><div><b>Met je hand</b></div></button>
     <button class="choice" data-g="leg"><div class="em">⬇️</div><div><b>Neerleggen bij zijn schuilplek</b></div></button></div><div id="mUit"></div>`,
-    {onclick: e => { const c = e.target.closest('[data-g]'); if(!c) return; const g = c.dataset.g;
+    {onclick: e => { const c = e.target.closest('[data-g]'); if(!c) return;
+      if(c.dataset.g==='pincet' && S.fase==='avond' && !S.blauw && !plek().verstopt) return doePincet({img:'art/xi_muis.webp', n:1, breed:96, klaar:op => geef('pincet', op)});
+      geef(c.dataset.g); }});
+  const geef = (g, zelf) => {
       const m = MUIZEN.find(x=>x[0]===maat), goed = muisGoed();
       S.t.muis = {maat, g:m[3], goed: maat===goed, groot: MUIZEN.findIndex(x=>x[0]===maat) > MUIZEN.findIndex(x=>x[0]===goed), dag: S.fase==='dag'}; S.stats.voer++;
       let t = '';
@@ -305,14 +309,19 @@ function muis(){
       if(S.fase==='dag') t += expert('Overdag slaapt '+hij()+'. Een korenslang eet in de schemering of \'s nachts.');
       else { S.t.eetTijd = Date.now(); t += `<p>${esc(S.naam)} proeft de lucht met ${zijn()} tong… en hapt toe!</p>`; }
       t += leer('s_pincet') || leer('s_grootte') || leer('s_rust');
-      save(); render(); dlg(`<h2>Smakelijk 🐍</h2>${t}${ok()}`); }});
+      if(zelf){ S.t.pincet = true; S.t.eetTijd = 1; S.tam = clamp((S.tam||0)+1.5, 0, 100); }
+      save(); render(); dlg(`<h2>Smakelijk 🐍</h2>${t}${ok()}`); };
   stap1();
 }
 function mosX(){
   if(!heeft('vochtig')) return dlg(`<h2>Geen vervelbakje</h2>${expert('Je hebt nog geen vochtig vervelbakje. Zet er eentje in via Inrichten.','bad')}${ok()}`);
   if(S.t.mos) return toast('Het mos is al nat.');
+  const i = ip('vochtig');
+  doeSproei({tekst:'Sproei op het vervelbakje', zone:{x:i.mx, y:i.my, r:i.w*.62, mis:'Alleen op het vervelbakje!'}, keer:5, klaar:mosKlaarX});
+}
+function mosKlaarX(){
   S.t.mos = true; S.mos = 100; S.luchtvocht = clamp(S.luchtvocht+6, 20, 90); save(); render();
-  dlg(`<h2>Mos nat 💦</h2>${expert('Het mos in het vervelbakje is weer vochtig. Hier kruipt '+esc(S.naam)+' in als '+hij()+' gaat vervellen.','good')}${leer('s_vervel')}${ok()}`);
+  naDoen('Mos nat 💦', `${expert('Het mos in het vervelbakje is weer vochtig. Hier kruipt '+esc(S.naam)+' in als '+hij()+' gaat vervellen.','good')}${leer('s_vervel')}`);
 }
 function blad(){
   if(!['braam','eik','klimop'].some(heeft)) return dlg(`<h2>Geen voedselplant</h2>${expert('Er staat nog geen tak met bladeren in het terrarium. Zet er een in via Inrichten.','bad')}${ok()}`);
@@ -366,6 +375,7 @@ function wegX(){
     <div class="row"><button class="btn ghost" onclick="boek('groei')">Groeilijn bekijken</button><button class="btn" onclick="sluit()">Oké</button></div>`);
 }
 function kijkX(){
+  S.t.kijk = true; save();
   const n = esc(S.naam), z = Object.keys(S.ziek), obs = [];
   const p = plekX();
   if(p.verstopt) obs.push(`${n} ligt in ${zijn()} schuilplek. Je ziet alleen een stukje.`);
@@ -479,7 +489,8 @@ function schoonX(){
   h += `</div><div id="sUit"></div><div class="row"><button class="btn" onclick="sluit()">Klaar</button></div>`;
   dlg(h, {onclick: e => {
     const c = e.target.closest('.choice'); if(!c || c.disabled) return;
-    const k = c.dataset.k; let u = '';
+    const k = c.dataset.k, doe = (titel, f) => () => naDoen(titel, f());
+    const klus = () => { let u = '';
     if(k==='poep'){ S.poep = []; S.poepOud = 0; S.t.schoon = true; S.stats.schoon++; u = expert('Opgeruimd! Netjes.','good'); }
     if(k==='muis'){ S.muisOver = null; S.t.schoon = true; u = expert('Goed! Een muis die blijft liggen gaat stinken en rotten. Haal hem na een paar uur weg.','good'); }
     if(k==='huid'){ const heel = S.huid==='heel'; S.huid = null; S.t.schoon = true; u = expert(heel ? 'Het vel is in één stuk, met de oogkapjes en de staartpunt erbij. Perfect verveld!' : 'Het vel is in stukjes. Kijk goed of er niets aan '+n+' blijft zitten.', heel?'good':'bad') + leer('s_huid'); }
@@ -492,7 +503,11 @@ function schoonX(){
     if(k==='groot'){ S.grootSchoon = S.dag; S.waterSchoon = S.dag; S.legoSchoon = S.dag; S.mosSchoon = S.dag; S.poep = []; S.schoon = 100; S.t.schoon = true; S.stats.schoon++; S.stress = clamp(S.stress+6,0,100);
       if(D.id==='tak'){ const e0 = S.eitjes||0; if(e0) u += expert('Je vindt '+e0+' eitjes in het oude papier. Wat doe je ermee? Kijk bij Eitjes.'); }
       u = expert('Alles is weer schoon, met een nieuwe bodem. Dit hoeft eens per maand, want het geeft onrust.','good') + u; }
-    c.disabled = true; c.style.opacity = .5; $('#sUit').innerHTML = u; save(); render();
+    return u; };
+    if(k==='poep') return doePoep(doe('Opgeruimd!', klus));
+    if(k==='water') return doeSchrob({img:waterImg(), naam:'de waterbak', vies:clamp(sinds('waterSchoon')/10,.2,1), klaar:doe('Waterbak schoon', klus)});
+    if(k==='lego') return doeSchrob({img:'art/x_lego.webp', naam:'het Lego-huisje', vies:clamp(sinds('legoSchoon')/10,.2,1), borstel:true, klaar:doe('Lego-huisje schoon', klus)});
+    const u = klus(); c.disabled = true; c.style.opacity = .5; $('#sUit').innerHTML = u; save(); render();
   }});
 }
 // Ontsnapt! Waar is hij?

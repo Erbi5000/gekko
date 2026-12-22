@@ -173,7 +173,8 @@ function restjes(nacht){
   if(D.id==='slang' && (S.muisOver || (S.t.muis && S.fase==='avond' && !(S.t.eetTijd && Date.now()-S.t.eetTijd > 4000)))) l.push([VOOR+1, los('art/xi_muis.webp', 700, 780, clamp((S.muisOver||S.t.muis).g*3.6, 60, 140), '', f)]);
   if(D.id==='slang' && S.huid) l.push([700, los('art/xs_huid.webp', 330, 700, 190, '', f+'opacity:.92;')]);
   // poep: de opgeslagen plek geeft een vaste, willekeurige plek op de bodem
-  S.poep.forEach((p, n) => { const r = Math.abs(Math.sin(p[0]*12.9 + p[1]*7.3)), q = Math.abs(Math.sin(p[0]*3.1 + n)), tak = D.id==='tak', x = isLP() ? 800+q*30 : 150+r*640, y = isLP() ? 690+r*40 : 640+q*160, s = diepte(y);
+  S.poep.forEach((p, n) => { const r = Math.abs(Math.sin(p[0]*12.9 + p[1]*7.3)), q = Math.abs(Math.sin(p[0]*3.1 + n)), tak = D.id==='tak', x = clamp(isLP() ? 800+q*30 : 150+r*640, CX0+30, CX0+CW-36-n%3*9),  // altijd in beeld, ook op een smalle telefoon
+      y = isLP() ? 690+r*40 : 640+q*160, s = diepte(y);
     l.push([y, `<div class="poep${tak?' keutel':''}" style="left:${pctX(x)};top:${pctY(y)};width:${pctW((tak?8:32)*s)};height:${pctH((tak?6:15)*s)};${nacht?'filter:brightness(.55)':''}"></div>`]); });
   const n = Math.min(S.eitjes||0, 40), leg = !D.gen && heeft(isLP()?'vochtig':'legbak') ? ip(isLP()?'vochtig':'legbak') : null;
   for(let i=0;i<n;i++) if(D.id==='tak') l.push([VLOER_A+1, `<div class="takei" style="left:${pctX(170+((i*137)%600))};top:${pctY(600+((i*83)%200))};width:${pctW(9)};height:${pctH(11)}"></div>`]);

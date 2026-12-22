@@ -34,7 +34,7 @@ function nieuweStaat(){
 // Elke soort heeft een eigen terrarium en een eigen opslag. De wimpergekko houdt de oude sleutel.
 const KEY_LP = 'luipaardgekko.v1';
 const keyVan = soort => soort==='luipaard' ? KEY_LP : (!soort || soort==='wimper') ? KEY : soort+'.v1';
-function save(){ try{ localStorage.setItem(keyVan(S.soort), JSON.stringify(S)); localStorage.setItem('gekko.actief', S.soort||'wimper'); }catch(e){} }
+function save(){ proefBij(); try{ localStorage.setItem(keyVan(S.soort), JSON.stringify(S)); localStorage.setItem('gekko.actief', S.soort||'wimper'); }catch(e){} }
 function load(soort='wimper'){ try{ const s = JSON.parse(localStorage.getItem(keyVan(soort))); if(s && s.v===1){ s.soort = s.soort || 'wimper'; return s; } }catch(e){} return null; }
 function migreer(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.soort==='luipaard'){ if(!localStorage.getItem(KEY_LP)) localStorage.setItem(KEY_LP, JSON.stringify(s)); localStorage.removeItem(KEY); } }catch(e){} }
 const andereSoort = () => isLP() ? 'wimper' : 'luipaard';
@@ -47,7 +47,7 @@ function dlg(html, opts={}){
 }
 function sluit(){ $('#dlg').hidden = true; $('#dlgbox').onclick = null; render(); }
 let toastT;
-function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>el.hidden=true, 2600); }
+function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>el.hidden=true, 2000+t.length*35); }
 function expert(t, soort=''){ return `<div class="expert ${soort}"><div class="av">🦎</div><div>${t}</div></div>`; }
 function leer(id){
   if(isLP() && !id.startsWith('lp_')) id = 'lp_'+id;
@@ -356,7 +356,7 @@ function render(){
     gekPos = {l:nl, t:nt, soort:D.id};
   } else gekPos = null;
 
-  naamkaart();
+  naamkaart(); proefKnop(); fotoKijk();
   $('#bVolgende').textContent = S.fase==='dag' ? '🌙 Het wordt avond' : `😴 Slapen, naar dag ${S.dag+1}`;
   $('#bVolgende').hidden = !S.naam || verplaats; $('#sSpel').classList.toggle('avond', nacht);
 }
@@ -400,8 +400,9 @@ function voerDag(){ if(isLP()) return voerDagLP(); return isBaby() || S.gewicht 
 // ---------- acties ----------
 $('#bVolgende').onclick = volgende;
 $('#bBoek').onclick = () => boek('weetjes');
+$('#bProef').onclick = () => proef();
 $('#bVraag').onclick = () => uitdaging();
-$('#bMenu').onclick = () => dlg(`<h2>Instellingen</h2><div class="row"><button class="btn ghost" onclick="naamWijzigen()">✏️ Naam veranderen</button><button class="btn ghost" data-fs onclick="sluit()">⛶ Volledig scherm</button></div><div class="row"><button class="btn ghost" onclick="naarKamer()">Naar je kamer</button><button class="btn" onclick="sluit()">Verder spelen</button></div>
+$('#bMenu').onclick = () => dlg(`<h2>Instellingen</h2><div class="row"><button class="btn ghost" onclick="naamWijzigen()">✏️ Naam veranderen</button><button class="btn ghost" data-fs onclick="sluit()">⛶ Volledig scherm</button></div><div class="row"><button class="btn ghost" onclick="this.textContent='Geluid: '+(geluidWissel()?'aan':'uit')">Geluid: ${geluidAan?'aan':'uit'}</button><button class="btn ghost" onclick="naarKamer()">Naar je kamer</button><button class="btn" onclick="sluit()">Verder spelen</button></div>
   <p class="small">De echte klok loopt ook door. Kom elke dag even kijken.</p>`);
 function naamWijzigen(){
   if(!S || !S.naam) return;
@@ -425,7 +426,10 @@ function actie(a){
   ({mos:mosNat, sproei, voer:voerMaken, insect:insecten, water:waterVerversen, schoon:schoonmaken, weeg:wegen, kijk:bekijken, hand:opHand, inricht:()=>stapInrichten(false), vet:dierenarts})[a]();
 }
 function sproei(){
-  const m = $('#mist'); if(m){ m.classList.add('on'); setTimeout(()=>m.classList.remove('on'), 1200); }
+  if((S.t.sproei||0) > 3) return toast('Het is nu nat genoeg. Het moet ook weer kunnen opdrogen!');
+  doeSproei({tekst:'Veeg over de blaadjes en het glas', klaar:sproeiKlaar});
+}
+function sproeiKlaar(){
   S.stats.sproei++;
   if(S.fase==='dag'){
     S.t.sproeiDag = (S.t.sproeiDag||0)+1; S.luchtvocht = clamp(S.luchtvocht+15,0,95);
@@ -512,8 +516,7 @@ function insecten(){
         txt += leer('insecten') || (soort==='meelwormen' ? leer('meelworm') : leer('kalk'));
         save(); render();
         const av = S.fase==='avond';
-        dlg(`<h2>Insecten</h2>${txt}<div class="row"><button class="btn" id="bKijk">${av?'Kijken!':'Oké'}</button></div>`,
-          {onclick: e2 => { if(e2.target.id==='bKijk'){ sluit(); if(av) jaagStart(); } }});
+        insectGeven('Insecten', txt, soort, av, jaagStart);
       }
     }});
   teken();
@@ -521,10 +524,14 @@ function insecten(){
 function waterVerversen(){
   if(!heeftWater()) return dlg(`<h2>Geen waterbakje</h2>${expert('Je hebt nog geen waterbakje in het terrarium. Zet er eentje in via Inrichten.','bad')}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
   if(S.waterDag===S.dag) return toast('Het water is al vers.');
-  S.waterDag = S.dag; save(); render();
-  if(sinds('waterSchoon')>=7) toast('Vers water! Maar er zit een glibberig laagje in de bak. Was hem af bij Schoonmaken.');
-  else toast('Vers water! 💧');
+  doeWater(waterKlaar);
 }
+function waterKlaar(over){
+  S.waterDag = S.dag; if(over) S.luchtvocht = clamp(S.luchtvocht+6, 0, 97); save(); render();
+  if(sinds('waterSchoon')>=7) toast('Vers water! Maar er zit een glibberig laagje in de bak. Was hem af bij Schoonmaken.');
+  else toast(over ? 'Vers water! Maar nu is de bodem ook nat. Volgende keer iets minder.' : 'Vers water! Precies goed.');
+}
+const waterImg = () => heeft('waterdiep') ? 'art/x_waterdiep.webp' : D.ITEMS.water ? (D.gen ? (D.id==='slang'?'art/xi_waterbak.webp':'art/xi_water.webp') : 'art/lp_i_water.webp') : 'art/i_waterbak.webp';
 function schoonmaken(){
   const b = S.bakje, oud = b && (b.schimmel || b.dag < S.dag);
   const dagenGroot = S.dag - S.grootSchoon;
@@ -540,7 +547,8 @@ function schoonmaken(){
   h += `</div><div id="sUit"></div><div class="row"><button class="btn" onclick="sluit()">Klaar</button></div>`;
   dlg(h, {onclick: e => {
     const c = e.target.closest('.choice'); if(!c || c.disabled) return;
-    const k = c.dataset.k; let uit = '';
+    const k = c.dataset.k, doe = (titel, f) => () => naDoen(titel, f() + leer('handen'));
+    const klus = () => { let uit = '';
     if(k==='poep'){ S.poep = []; S.t.schoon = true; S.stats.schoon++; uit = expert('Opgeruimd! Netjes.','good') + leer('schoon'); }
     if(k==='bakje'){
       const wasVies = S.bakVies || oud;
@@ -557,7 +565,12 @@ function schoonmaken(){
       uit = expert(d>=7 ? 'Goed zo! Met een oud tandenborsteltje en heet water haal je het vuil uit de randjes. Dit moet elke week.' : 'Het Lego-huisje is weer schoon.', 'good') + leer('lego'); }
     if(k==='groot'){ S.grootSchoon = S.dag; S.waterSchoon = S.dag; S.legoSchoon = S.dag; S.mosSchoon = S.dag; S.poep = []; S.schoon = 100; S.t.schoon = true; S.stress = clamp(S.stress+6,0,100); S.stats.schoon++;
       uit = expert(dagenGroot>=30?'Alles blinkt weer! Een grote schoonmaak geeft wel even wat onrust.':'Alles is schoon. Dit hoeft maar eens per maand, want het geeft onrust.', dagenGroot>=30?'good':''); }
-    uit += leer('handen');
+    return uit; };
+    if(k==='poep') return doePoep(doe('Opgeruimd!', klus));
+    if(k==='bakje') return doeSchrob({img:isLP()?'art/lp_i_voerbak.webp':'art/i_voerrichel.webp', naam:'het voerbakje', vies:oud||S.bakVies?.7:.3, klaar:doe('Voerbakje schoon', klus)});
+    if(k==='water') return doeSchrob({img:waterImg(), naam:'de waterbak', vies:clamp(sinds('waterSchoon')/10,.2,1), klaar:doe('Waterbak schoon', klus)});
+    if(k==='lego') return doeSchrob({img:'art/x_lego.webp', naam:'het Lego-huisje', vies:clamp(sinds('legoSchoon')/10,.2,1), borstel:true, klaar:doe('Lego-huisje schoon', klus)});
+    const uit = klus() + leer('handen');
     c.disabled = true; c.style.opacity = .5; $('#sUit').innerHTML = uit; save(); render();
   }});
 }
@@ -575,6 +588,7 @@ function wegen(){
     <div class="row"><button class="btn ghost" onclick="boek('groei')">Groeilijn bekijken</button><button class="btn" onclick="sluit()">Oké</button></div>`);
 }
 function bekijken(){
+  S.t.kijk = true; save();
   const z = Object.keys(S.ziek);
   const zichtbaar = S.fase==='avond' || plek().verstopt !== true;
   let obs = [];
@@ -895,7 +909,7 @@ function uitdaging(){
 
 // ---------- expertboek ----------
 function boek(tab){
-  const tabs = [['weetjes','Weetjes'],['verschil','Verschillen'],['reptielen','Andere reptielen'],['groei','Groeilijn'],['spullen','Boodschappen'],['ouders','Voor papa en mama']];
+  const tabs = [['weetjes','Weetjes'],['album','Fotoboek'],['verschil','Verschillen'],['reptielen','Andere reptielen'],['groei','Groeilijn'],['spullen','Boodschappen'],['ouders','Voor papa en mama']];
   let h = `<h2>📖 ${D.Naam}-expertboek</h2><div class="tabs">${tabs.map(([k,n])=>`<button class="${k===tab?'on':''}" data-t="${k}">${n}</button>`).join('')}</div>`;
   if(tab==='weetjes'){
     const ids = Object.keys(D.WEETJES), n = Object.keys(S.weetjes).length;
@@ -908,6 +922,8 @@ function boek(tab){
     REPTIELEN.forEach(r => h += `<div class="card"><div style="text-align:center;font-size:40px;line-height:1.2">${r.em}</div><img src="art/r_${r.id}.webp" alt="" onload="this.previousElementSibling.remove()" onerror="this.remove()" style="width:100%;border-radius:8px;margin-bottom:4px"><b>${r.naam}</b><span class="small">📍 ${r.waar}</span><br>${r.tekst}</div>`);
     h += `</div>`;
   }
+  if(tab==='album') h += album();
+  if(tab==='ouders') h += ouderProef();
   if(tab==='groei') h += groeiSvg();
   if(tab==='verschil' && D.gen){
     h += `<p class="small">Een ${D.naam} is heel anders dan een gekko.</p><table class="shop"><tr><td></td><td><b>${D.em} ${D.Naam}</b></td><td><b>🦎 Gekko</b></td></tr>`;

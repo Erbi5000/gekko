@@ -478,9 +478,9 @@ function zoomLaag(h, nacht){
 function zoomWissel(){
   if(!S || !S.naam) return;
   if(!zoomAan && plek().verstopt){ toast(`${S.naam} slaapt in de schuilplek. Tik op 👀 om voorzichtig te gluren.`); return; }
-  zoomAan = !zoomAan;
+  zoomAan = !zoomAan; filmStop();
   if(zoomAan && S.fase==='avond' && !S.zaklampUitleg){ S.zaklampUitleg = true; save(); toast('Rood licht stoort veel minder dan een gewone lamp. Echte houders kijken zo ’s avonds.'); }
-  render();
+  render(); filmKans();
 }
 const SLAAP = {
   wimper: () => 'Wimpergekko’s slapen overdag. Pas als het donker wordt, gaan ze op pad. Til de schuilplek niet op: dan schrikt hij wakker.',

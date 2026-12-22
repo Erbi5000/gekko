@@ -44,3 +44,6 @@ Na het terrarium kies je de kamer (`S.kamer`: koud/warm/woon/raam, `stapKamer` e
 
 - `doe.js`: verzorgen met je vinger: sproeien (vegen), poep (tikken), water (vasthouden), schrobben (wrijven), voeren met de pincet. Ook de geluiden (in code, aan/uit in Instellingen, `gekko.geluid`).
 - `proef.js`: `S.echt` = per echte dag wat nodig was en gedaan is (doorklikken telt niet), `S.proef` = Zorgproef van 14 of 30 goede dagen met diploma, `S.album` = fotoboek met momenten.
+
+## Filmpjes (v27)
+`film.js`: lijst `FILMS`. 's Avonds inzoomen (zaklamp) speelt na een paar tellen een filmpje af (eerste keer altijd, daarna soms, hooguit 1x per speeldag). Gezien = `S.films`, terug te kijken in het fotoboek. Nieuw filmpje: mp4 zonder geluid in `art/`, regel in `FILMS`, en in `FILES` van `sw.js`. Bronnen in `art/bron/film/`.

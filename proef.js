@@ -137,5 +137,5 @@ function fotoKijk(){
 function album(){
   fotoKijk(); const a = S.album, l = momenten();
   return `<p class="small">${Object.keys(a).filter(k => l.some(m => m[0]===k)).length} van de ${l.length} momenten met ${esc(S.naam)}. De rest komt vanzelf, als je goed blijft zorgen en kijken.</p><div class="fotos">${l.map(([id,titel,raadsel],n) => { const f = a[id];
-    return f ? `<figure style="rotate:${[-1.6,1.2,-.6,1.8][n%4]}deg"><div style="background-image:url(art/w_${S.bodem}.webp),url(art/p_${D.id}.webp)"><img src="art/${f.f}.webp" style="filter:${f.k}" alt=""></div><figcaption><b>${titel}</b>dag ${f.dag}</figcaption></figure>` : `<figure class="leeg"><div>?</div><figcaption>${raadsel}</figcaption></figure>`; }).join('')}</div>`;
+    return f ? `<figure style="rotate:${[-1.6,1.2,-.6,1.8][n%4]}deg"><div style="background-image:url(art/w_${S.bodem}.webp),url(art/p_${D.id}.webp)"><img src="art/${f.f}.webp" style="filter:${f.k}" alt=""></div><figcaption><b>${titel}</b>dag ${f.dag}</figcaption></figure>` : `<figure class="leeg"><div>?</div><figcaption>${raadsel}</figcaption></figure>`; }).join('')}${filmKaartjes()}</div>`;
 }

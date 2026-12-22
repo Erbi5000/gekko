@@ -110,7 +110,7 @@ $('#nav').addEventListener('click', e => {
 });
 
 // ---------- de kamer (startscherm) ----------
-function naarKamer(){ if(S && S.naam) save(); $('#dlg').hidden = true; if(verplaats) verplaatsStop(); zoomAan = false; show('sStart'); initStart(); }
+function naarKamer(){ if(S && S.naam) save(); $('#dlg').hidden = true; if(verplaats) verplaatsStop(); zoomAan = false; filmStop(); show('sStart'); initStart(); }
 function toestand(){
   if(Object.values(S.ziek).some(z=>!z.beh)) return ['Voelt zich niet goed','bad'];
   if(D.id==='slang' && S.weg) return ['Ontsnapt! Ga snel zoeken','bad'];

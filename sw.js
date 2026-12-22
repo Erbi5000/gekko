@@ -1,5 +1,5 @@
 // Bij elke update CACHE ophogen.
-const CACHE = 'gekko-v26';
+const CACHE = 'gekko-v27';
 const FILES = [
   './',
   'index.html',
@@ -12,7 +12,7 @@ const FILES = [
   'dier.js',
   'beeld.js',
   'bak.js',
-  'hand.js','doe.js','proef.js',
+  'hand.js','doe.js','proef.js','film.js','art/film_wimper_oog.mp4',
   'game.js',
   'ui.js',
   'manifest.webmanifest',

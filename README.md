@@ -60,3 +60,9 @@ Na het terrarium kies je de kamer (`S.kamer`: koud/warm/woon/raam, `stapKamer` e
 - Velden: `S.best.zoek` (hoogste plaat), `S.t.zoekster` (1 ster per dag), `S.zoekW` (weetjes).
 - `levend.js`: `maakReis`/`reisStap` = kijken, omdraaien (via de foto van voren), lopen langs een gebogen pad met korte stops, springen (wimper) en landen. Voeten schuiven op de grond even hard naar achteren als het lijf vooruit gaat.
 - Tests: `testtools/zoek.js`, `zoek2.js` en `reis.js`.
+
+## Altijd vooruit (v31)
+- `levend.js`: een foto van opzij kan niet omdraaien, dus een dier loopt alleen vooruit. Ligt de nieuwe plek recht voor hem, dan loopt hij erheen; anders loopt hij uit beeld en komt hij terug van de kant waarvan hij aankomt (`maakReis`, `reisStap`). De wimpergekko springt van en naar takken, de wandelende tak verdwijnt tussen de bladeren.
+- De slang (`maakKronkel`, `tekenKronkel`) wordt in plakjes van `art/xs_strook.webp` langs een kronkelend spoor getekend. Strook gemaakt met `beeldtools/slang-strook.py`.
+- Met de pincet in beeld blijft het dier op zijn plek (`LEVEND.thuis`). Een nieuwe plek tijdens een reis wacht tot de reis klaar is, behalve bij jagen.
+- Tests: `testtools/reis2.js` en `reis3.js`.

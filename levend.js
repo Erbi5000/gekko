@@ -208,55 +208,113 @@ const LEVEND = (() => {
   const zetMaat = (cv, o, bre) => { const R = LEEF.RUIM, w = Math.max(8, Math.min(1500, Math.round(bre*(R.x1-R.x0)))), k = w/(R.x1-R.x0), h = Math.round(k*(o.h+R.y1-R.y0)); if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; } else cv.getContext('2d').clearRect(0, 0, w, h);
     cv.style.left = R.x0*100+'%'; cv.style.width = (R.x1-R.x0)*100+'%'; cv.style.top = (R.y0/o.h*100)+'%'; cv.style.height = ((o.h+R.y1-R.y0)/o.h*100)+'%'; };
   // Na elke render(): el is de nieuwe .gek, p de plek (veldmaten), src de foto.
+  // Tijdens het voeren met de pincet blijft het dier op zijn plek.
+  const voert = () => !!document.querySelector('#doe .voert');
+  function vertrek(nw){ const weg = hoofd.zie !== undefined && hoofd.zie < .1 && !hoofd.spoor; hoofd.reis = maakReis(hoofd.soort, {...hoofd.nu}, nw); hoofd.reis.naar = nw; hoofd.lijf.doet = null; if(weg){ const i = hoofd.reis.delen.findIndex(q => q.w==='pauze'); if(i > 0) hoofd.reis.delen.splice(0, i); } }
+  function thuis(){ if(!hoofd || !hoofd.reis) return; const l = hoofd.lijf; hoofd.reis = hoofd.spoor = null; hoofd.nu = {...hoofd.doel}; hoofd.db = l.gaat = l.hurk = hoofd.op = 0; l.doet = null; }
+  const verderWeg = h => Math.hypot(h.doel.x - h.nu.x, h.doel.b - h.nu.b) > 12 ? vertrek(h.doel) : (h.nu = {...h.doel});
   function zet(el, p, src, soort){
     if(!el){ if(hoofd) hoofd.el = null; if(!p) hoofd = null; return; }
-    const nw = {...p, src};
+    let nw = {...p, src};
     if(!hoofd || hoofd.soort !== soort || !hoofd.nu) hoofd = {soort, lijf:new Lijf(soort), cv:doek(), nu:nw, doel:nw, reis:null, oudSrc:null, mix:1};
     else if(Math.hypot(nw.x-hoofd.nu.x, nw.b-hoofd.nu.b) > 12 && !(hoofd.reis && Math.hypot(nw.x-hoofd.doel.x, nw.b-hoofd.doel.b) < 12)){
-      hoofd.reis = maakReis(soort, {...hoofd.nu}, nw);
-      hoofd.lijf.doet = null;
+      // nog onderweg: eerst rustig de reis afmaken, daarna pas naar de volgende plek (behalve als er een prooi is)
+      if(voert()) nw = {...hoofd.doel}; else if(!hoofd.reis || nw.haast) vertrek(nw);
     }
-    hoofd.doel = nw; hoofd.el = el; hoofd.lijf.slaapt = !!p.slaapt; hoofd.lijf.donker = !!p.donker; el.append(hoofd.cv); LEEF.laad(src); LEEF.laad(p.loopSrc); if(p.voorSrc) LEEF.laad(p.voorSrc);
-    if(!hoofd.reis) hoofd.nu = {...nw}; else stijl(hoofd, 0);
+    hoofd.doel = nw; hoofd.el = el; hoofd.lijf.slaapt = !!p.slaapt; hoofd.lijf.donker = !!p.donker; el.append(hoofd.cv); LEEF.laad(src); LEEF.laad(p.loopSrc);
+    if(!hoofd.reis){ hoofd.nu = {...nw}; } else { const r = hoofd.reis, w = r.delen[r.nr], dicht = Math.hypot(nw.x-r.naar.x, nw.b-r.naar.b) < 12; if(dicht) r.naar = nw; if(dicht && !r.slang && w && w.b && w.rem) Object.assign(w.b, schuin(nw) ? {} : {x:nw.x}); stijl(hoofd, 0); }
     teken(hoofd, 0); start();
   }
   // ---------- op weg van de ene plek naar de andere ----------
-  // Eerst kijken, dan zo nodig omdraaien, in stukjes lopen met een korte stop ertussen, en op het laatst goed gaan zitten.
-  const TEMPO = {wimper:[185, 2], luipaard:[165, 2], baard:[205, 2], slang:[105, 0], tak:[62, 0]};   // snelheid, hoe vaak hij even stopt
+  // Een foto van opzij kan niet omdraaien of door de lucht klimmen. Daarom loopt een dier altijd vooruit, op zijn eigen grondlijn:
+  // ligt de nieuwe plek recht voor hem, dan loopt hij erheen; anders loopt hij uit beeld en komt hij even later terug van de kant waarvan hij komt aanlopen.
+  // De wimpergekko springt van en naar een tak, de wandelende tak verdwijnt langzaam tussen de bladeren, de slang volgt zijn eigen kop.
+  const TEMPO = {wimper:135, luipaard:115, baard:140, slang:205, tak:30};
+  const kantVan = p => (p.kopLinks !== !!p.flip) ? -1 : 1, schuin = p => Math.abs(p.rot||0) > 5, rand = (k, w) => k > 0 ? CX0 + CW + w*.62 : CX0 - w*.62;
   function maakReis(soort, van, nw){
-    const kant = p => (nw.kopLinks !== !!p.flip) ? -1 : 1, dx = nw.x - van.x, k0 = kant(van), k1 = kant(nw), dir = Math.abs(dx) < 14 ? k1 : Math.sign(dx), klim = Math.abs(van.rot||0) > 5 || Math.abs(nw.rot||0) > 5;
-    const sprong = soort==='wimper' && klim && !(van.rot && nw.rot), lh = s => nw.loopW*s*nw.loopAsp, yv = p => p.rot ? p.y : p.b - lh(p.s)/2, A = [van.x, yv(van)], B = [nw.x, yv(nw)], af = Math.hypot(B[0]-A[0], B[1]-A[1]);
-    const raak = p => { const a = (p.rot||0)*Math.PI/180; return [dir*Math.cos(a)*af*.36, dir*Math.sin(a)*af*.36]; }, t0 = raak(van), t1 = raak(nw), C = [A[0]+t0[0], A[1]+t0[1]], E = [B[0]-t1[0], B[1]-t1[1]];
-    const pad = [[A[0], A[1], 0, 0]]; for(let i=1;i<=48;i++){ const t = i/48, q = 1-t, p = [0,1].map(j => q*q*q*A[j] + 3*q*q*t*C[j] + 3*q*t*t*E[j] + t*t*t*B[j]), v = pad[i-1]; pad.push([p[0], p[1], 0, v[3] + Math.hypot(p[0]-v[0], p[1]-v[1])]); }
-    pad.forEach((p, i) => { const a = pad[Math.max(0, i-1)], b = pad[Math.min(48, i+1)]; p[2] = clamp(dir*Math.atan2(b[1]-a[1], Math.max(2, dir*(b[0]-a[0])))*180/Math.PI*(klim ? 1 : .22), klim ? -80 : -8, klim ? 80 : 8); });
-    const lang = pad[48][3], [v, stops] = TEMPO[soort], n = nw.haast ? 0 : Math.min(stops, Math.floor(lang/190)), stop = Array.from({length:n}, (_, i) => lang*((i+1)/(n+1) + (Math.random()-.5)*.14));
-    const delen = [], haast = nw.haast; if(!haast) delen.push(['kijk', .35 + Math.random()*.3]); if(k0 !== dir) delen.push(['draai', haast ? .3 : nw.voorSrc ? .72 : .46, dir]); if(sprong) delen.push(['hurk', .38], ['spring', .52], ['land', .34]); else delen.push(['loop', 0]); if(k1 !== dir) delen.push(['draai', haast ? .3 : nw.voorSrc ? .72 : .46, k1]);
-    return {van, pad, lang, stop, v:haast ? 420 : v*(.9 + Math.random()*.2), delen, nr:0, t:0, u:0, sn:0, rust:0, kant:k0, dir, sprong, klim, soort, tijd:0};
-  }
-  // plek, helling en grootte op afstand u langs het pad
-  function opPad(r, u){ const i = clamp(r.pad.findIndex(p => p[3] >= u), 1, 48), a = r.pad[u >= r.lang ? 47 : i-1], b = r.pad[u >= r.lang ? 48 : i], t = clamp((u - a[3])/Math.max(.001, b[3]-a[3]), 0, 1); return [0,1,2].map(j => a[j] + (b[j]-a[j])*t); }
-  function reisStap(h, r, dt){
-    const l = h.lijf, d = h.doel, m = (a, b, t) => a + (b-a)*t; r.tijd += dt; r.t += dt; let [wat, duur, arg] = r.delen[r.nr] || ['klaar', 0], smal = 1, src = d.loopSrc, breed = d.loopW, asp = d.loopAsp, f = duur ? clamp(r.t/duur, 0, 1) : 0, hoog = 0, extra = 0; const u0 = r.u; let klaar = duur && f >= 1;
-    l.hurk = 0;
-    if(wat==='kijk'){ src = r.van.src; if(r.t === dt) l.kijkNaar(1, -.2, duur + .3); }
-    else if(wat==='draai'){ const g = Math.sin(Math.PI*f); if(d.voorSrc && duur > .5){ if(f > .27 && f < .73){ src = d.voorSrc; breed = d.voorW; asp = d.voorAsp; smal = 1 - .22*g; } else smal = 1 - .42*Math.min(1, g*1.25); } else smal = Math.max(.14, 1 - .9*g); if(f >= .5) r.kant = arg; }
-    else if(wat==='hurk') l.hurk = Math.sin(Math.PI*.5*f);
-    else if(wat==='spring'){ if(l.doet !== 'spring') l.doe('spring', duur); r.u = r.lang*f; hoog = Math.sin(Math.PI*f)*(60 + r.lang*.16); extra = -r.dir*24*Math.sin(2*Math.PI*f); }
-    else if(wat==='land'){ if(r.t === dt){ l.vzak += 2.1; r.u = r.lang; } }
-    else if(wat==='loop'){
-      const eind = r.stop.length ? r.stop[0] : r.lang, rest = eind - r.u; let wil = r.v; if(r.soort==='tak') wil *= .55 + .75*Math.max(0, Math.sin(r.tijd*5.2)); if(r.soort==='slang') wil *= .9 + .15*Math.sin(r.tijd*2.1);
-      if(r.rust > 0){ r.rust -= dt; r.sn = 0; if(r.rust <= 0) r.stop.shift(); }
-      else { r.sn = Math.min(wil, r.sn + 620*dt, Math.sqrt(2*430*Math.max(0, rest)) + 9); r.u = Math.min(eind, r.u + r.sn*dt); if(rest < 1.5){ if(r.stop.length){ r.rust = .35 + Math.random()*.6; l.kijkNaar(Math.random() < .5 ? 1 : -.4, Math.random()*1.2 - .8, r.rust + .2); } else klaar = true; } }
+    if(soort==='slang') return maakKronkel(van, nw);
+    const lw = p => nw.loopW*(p.s||1), lh = p => lw(p)*nw.loopAsp, k0 = (nw.kopLinks !== !!van.flip) ? -1 : 1, k1 = kantVan(nw), dx = nw.x - van.x, haast = !!nw.haast, v = haast ? 520 : TEMPO[soort]*(.9 + Math.random()*.2);
+    const A = {x:van.x, y:schuin(van) ? van.y : van.b - lh(van)/2, s:van.s||1, rot:van.rot||0, k:k0}, B = {x:nw.x, y:schuin(nw) ? nw.y : nw.b - lh(nw)/2, s:nw.s||1, rot:nw.rot||0, k:k1}, D_ = [];
+    const vlak = !schuin(van) && !schuin(nw), ver = Math.abs(dx);
+    if(!haast) D_.push({w:'kijk', d:.3 + Math.random()*.35});
+    if(vlak && k0 === k1 && dx*k0 > 0 && Math.abs(nw.b - van.b) < 34) D_.push({w:'loop', a:A, b:B, rem:1, stop:!haast && ver > 260 ? ver*(.35 + Math.random()*.3) : 0});
+    else if(vlak && k0 === k1 && ver < 60 && Math.abs(nw.b - van.b) < 34) D_.push({w:'vaag', d:.22, a:A, naar:0}, {w:'vaag', d:.3, a:B, naar:1});
+    else {
+      if(soort==='tak') D_.push({w:'vaag', d:1.5, a:A, naar:0, v}); else if(schuin(van)) D_.push(soort==='wimper' ? {w:'hurk', d:.4, a:A} : {w:'vaag', d:.9, a:A, naar:0, v:40}, ...(soort==='wimper' ? [{w:'weg', d:.75, a:A}] : [])); else if(haast) D_.push({w:'vaag', d:.16, a:A, naar:0});
+      else D_.push({w:'loop', a:A, b:{...A, x:rand(k0, lw(A))}});
+      D_.push({w:'pauze', d:haast ? .05 : soort==='tak' ? .4 : .7 + Math.random()*1.1});
+      if(soort==='tak') D_.push({w:'vaag', d:1.5, a:B, naar:1, v}); else if(schuin(nw)) D_.push(...(soort==='wimper' ? [{w:'komt', d:.55, a:B}, {w:'land', d:.4, a:B}] : [{w:'vaag', d:.9, a:B, naar:1, v:40}]));
+      else { const L = Math.abs(nw.x - rand(-k1, lw(B))); D_.push({w:'loop', a:{...B, x:rand(-k1, lw(B))}, b:B, rem:1, stop:!haast && L > 300 ? L*(.5 + Math.random()*.2) : 0}); }
     }
-    if(klaar || r.tijd > 22){ r.nr++; r.t = 0; if(r.nr >= r.delen.length || r.tijd > 22){ h.reis = null; h.nu = {...d}; h.db = 0; l.gaat = 0; l.hurk = 0; l.vzak += .35; return 1; } }
-    let [x, y, rot] = opPad(r, r.u); const e = r.lang ? r.u/r.lang : 1, s = m(r.van.s, d.s, e), blijft = wat==='kijk', eerst = blijft ? r.van : null, w = eerst ? r.van.w : breed*s;
-    if(wat==='spring') rot = m(r.van.rot||0, d.rot||0, e) + extra;
-    if(eerst){ y = r.van.y; rot = r.van.rot||0; } else if(!(Math.abs(rot) > 12)) y += (d.loopW*d.loopAsp*s - w*asp)/2;   // voeten op dezelfde hoogte houden
-    h.nu = {...d, x, y:y - hoog, b:y - hoog + w*asp/2, w, s, rot, flip:d.kopLinks ? r.kant > 0 : r.kant < 0, src}; h.db = (r.u - u0)/Math.max(20, d.loopW*s); l.gaat = wat==='loop' && r.sn > 12 ? 1 : 0; return smal;
+    return {van, delen:D_, nr:0, t:0, u:0, sn:0, v, rust:0, tijd:0};
+  }
+  function reisStap(h, r, dt){
+    const l = h.lijf, d = r.naar, q = r.delen[r.nr], a = q.a || {}, f = q.d ? clamp((r.t + dt)/q.d, 0, 1) : 0, g = f*f*(3-2*f); r.t += dt; r.tijd += dt; let p = {x:a.x, y:a.y, s:a.s, rot:a.rot, k:a.k}, zie = 1, klaar = !!q.d && f >= 1, ga = 0; const u0 = r.u; l.hurk = 0;
+    const vast = q.w==='kijk'; if(vast){ if(r.t === dt) l.kijkNaar(1, -.2, q.d + .3); }
+    else if(q.w==='loop'){
+      const dx = q.b.x - a.x, L = Math.hypot(dx, q.b.y - a.y) || 1, eind = q.stop || L, rest = eind - r.u, rem = q.rem || q.stop;
+      if(r.rust > 0){ r.rust -= dt; if(r.rust <= 0) q.stop = 0; }
+      else { r.sn = Math.min(r.v, r.sn + (q.rem && r.u < 1 && r.nr > 1 ? 9999 : 260)*dt, rem ? Math.sqrt(2*150*Math.max(0, rest)) + 7 : 9999); r.u = Math.min(eind, r.u + r.sn*dt); if(rest < 1){ r.sn = 0; if(q.stop){ r.rust = .6 + Math.random()*1.1; l.kijkNaar(Math.random() < .5 ? 1 : -.5, Math.random() - .7, r.rust); } else klaar = true; } }
+      const e = r.u/L; p = {x:a.x + dx*e, y:a.y + (q.b.y - a.y)*e, s:a.s + (q.b.s - a.s)*e, rot:0, k:a.k}; ga = r.sn > 8 ? 1 : 0;
+    }
+    else if(q.w==='vaag'){ zie = q.naar ? g : 1 - g; const w = (q.v || 0)*(q.naar ? -(q.d - Math.min(q.d, r.t)) : r.t), c = a.rot*Math.PI/180; p.x += a.k*Math.cos(c)*w; p.y += a.k*Math.sin(c)*w; r.u = Math.abs(w); ga = q.v ? 1 : 0; }
+    else if(q.w==='hurk') l.hurk = g;
+    else if(q.w==='weg'){ const c = a.rot*Math.PI/180, t = r.t, vx = Math.cos(c)*1350, vy = a.k*Math.sin(c)*900 - 260 + 1500*t; p.x += a.k*vx*t; p.y += (a.k*Math.sin(c)*900 - 260)*t + 750*t*t; p.rot = a.rot + (a.k*Math.atan2(vy, vx)*180/Math.PI - a.rot)*Math.min(1, t*6); if(l.doet !== 'spring') l.doe('spring', q.d); if(Math.abs(p.x - a.x) > CW) klaar = true; }
+    else if(q.w==='komt'){ const van = rand(-a.k, d.loopW*a.s), e = f, bx = a.x - van; p.x = van + bx*e; const hoog = Math.abs(bx)*.22; p.y = a.y + (1-e)*70 - Math.sin(Math.PI*e)*hoog; const helling = Math.atan2(-70 - Math.PI*Math.cos(Math.PI*e)*hoog, Math.abs(bx))*a.k*180/Math.PI, m = clamp((e - .65)/.35, 0, 1); p.rot = helling*(1-m) + a.rot*m; if(l.doet !== 'spring') l.doe('spring', q.d); }
+    else if(q.w==='land'){ if(r.t === dt) l.vzak += 2.1; }
+    else if(q.w==='pauze') zie = 0;
+    const s = p.s || d.s || 1, w = vast ? r.van.w : d.loopW*s, asp = d.loopAsp;
+    if(vast) h.nu = {...d, ...r.van, s:r.van.s||1}; else if(zie > 0 && Number.isFinite(p.x)) h.nu = {...d, x:p.x, y:p.y, b:p.y + w*asp/2, w, s, rot:p.rot, flip:d.kopLinks ? p.k > 0 : p.k < 0, src:d.loopSrc};
+    h.zie = zie; h.db = Math.min(.05, Math.abs(r.u - u0)/Math.max(20, d.loopW*s)); l.gaat = ga;
+    if(klaar || r.tijd > 26){ r.nr++; r.t = 0; r.u = 0; if(r.tijd > 26 || r.nr >= r.delen.length){ h.reis = null; h.zie = 1; h.nu = {...d}; h.db = 0; l.gaat = 0; l.hurk = 0; verderWeg(h); } }
+  }
+
+  // ---------- de slang ----------
+  // De slang is uitgerold tot een lange strook (art/xs_strook.webp). Die strook volgt een kronkelend spoor: waar de kop gaat, gaat het hele lijf, net als in het echt.
+  const DIK = [.0011,.0223,.0232,.019,.0187,.0211,.0234,.0221,.023,.0238,.0252,.0255,.0253,.0229,.0247,.024,.0229,.0224,.0198,.02,.0182,.0159,.0136,.0113,.0088,.006,.0043,.0004], strook = new Image(); let strookT = null;
+  function maakKronkel(van, nw){
+    if(!strook.src) strook.src = 'art/xs_strook.webp';
+    const L = nw.loopW*2.1, lg = p => (p.b || p.y) - nw.loopW*(p.s||1)*.17, dir = Math.sign(nw.x - van.x) || 1, vlak = !schuin(van) && !schuin(nw), v = TEMPO.slang*(.9 + Math.random()*.2), D_ = [{w:'kijk', d:.4}];
+    // een spoor: kronkels langs een grondlijn, van x0 naar x1; u0 = waar de kop begint, u1 = waar hij stopt
+    const spoor = (x0, y0, x1, y1) => { const k = Math.sign(x1 - x0) || 1, P = [], n = Math.ceil(Math.abs(x1 - x0)/3), f0 = Math.random()*6; let u = 0; for(let i=0;i<=n;i++){ const e = i/n, g = e*e*(3-2*e), x = x0 + (x1 - x0)*e, y = y0 + (y1 - y0)*g + Math.sin(f0 + i*3/L*13.2)*L*.050 + Math.sin(f0*2 + i*3/L*5.1)*L*.014; if(i) u += Math.hypot(x - P[i-1][0], y - P[i-1][1]); P.push([x, y, u]); } return {P, k, L, lang:u}; };
+    const uitX = k => k > 0 ? CX0 + CW : CX0, half = L*.40;   // zo breed ligt hij ongeveer
+    if(vlak && Math.abs(nw.x - van.x) > 240){ const p = spoor(van.x - dir*half, lg(van), nw.x + dir*half, lg(nw)); D_.push({w:'kronkel', p, u0:Math.min(L, p.lang*.98), u1:p.lang, in:.7, uit:.8}); }
+    else {
+      const k = van.x > CX0 + CW/2 ? 1 : -1, k1 = nw.x > CX0 + CW/2 ? -1 : 1;
+      if(schuin(van)) D_.push({w:'vaag', d:1.1, naar:0}); else { const p = spoor(van.x - k*half, lg(van), uitX(k) + k*L*1.0, lg(van)); D_.push({w:'kronkel', p, u0:Math.min(L, p.lang*.9), u1:p.lang, in:.7}); }
+      D_.push({w:'pauze', d:.8 + Math.random()});
+      if(schuin(nw)) D_.push({w:'vaag', d:1.1, naar:1, nieuw:1}); else { const p = spoor(uitX(-k1) - k1*L*1.0, lg(nw), nw.x + k1*half, lg(nw)); D_.push({w:'kronkel', p, u0:L*.95, u1:p.lang, uit:.8}); }
+    }
+    return {slang:1, van, delen:D_, nr:0, t:0, u:0, sn:0, v, tijd:0};
+  }
+  function kronkelStap(h, r, dt){
+    const l = h.lijf, d = r.naar, q = r.delen[r.nr], f = q.d ? clamp((r.t + dt)/q.d, 0, 1) : 0, g = f*f*(3-2*f); r.t += dt; r.tijd += dt; let klaar = !!q.d && f >= 1, foto = 1; h.nu = {...d, ...r.van, s:r.van.s||1}; h.db = 0; l.gaat = 0; h.spoor = null;
+    if(q.w==='vaag'){ foto = q.naar ? g : 1 - g; if(q.nieuw) h.nu = {...d}; }
+    else if(q.w==='pauze') foto = 0;
+    else if(q.w==='kronkel'){
+      if(!strook.complete || !strook.naturalWidth){ if(r.t > 3) klaar = true; }
+      else { if(q.u === undefined) q.u = q.u0; const wacht = q.in && r.t < q.in*.7; r.sn = wacht ? 0 : Math.min(r.v, r.sn + 90*dt, q.uit ? Math.sqrt(2*70*Math.max(0, q.u1 - q.u)) + 5 : 9999); q.u = Math.min(q.u1, q.u + r.sn*dt); if(q.u >= q.u1 - 1) q.na = (q.na || 0) + dt;
+        const a = q.in ? clamp(r.t/q.in, 0, 1) : 1, b = q.na && q.uit ? clamp(q.na/q.uit, 0, 1) : 0; if(q.na && (!q.uit || b >= 1)) klaar = true;
+        h.spoor = {...q.p, u:q.u, zicht:Math.min(1, a*1.8)*Math.min(1, (1-b)*1.8), t:r.tijd}; foto = b ? Math.min(1, b*1.8) : q.in ? Math.min(1, (1-a)*1.8) : 0; if(b) h.nu = {...d}; }
+    }
+    h.zie = foto; if(klaar || r.tijd > 34){ r.nr++; r.t = 0; r.sn = 0; if(r.tijd > 34 || r.nr >= r.delen.length){ h.reis = null; h.zie = 1; h.spoor = null; h.nu = {...d}; verderWeg(h); } }
+  }
+  function tekenKronkel(h){
+    let cv = h.pad; if(!h.spoor){ if(cv) cv.remove(); return; } if(!cv){ cv = h.pad = document.createElement('canvas'); cv.className = 'slangpad'; } const sc = document.querySelector('#scene'); if(cv.nextSibling !== h.el || cv.parentNode !== h.el.parentNode) h.el.before(cv);
+    const dpr = Math.min(devicePixelRatio||1, 2), W = Math.round(sc.offsetWidth*dpr), H = Math.round(sc.offsetHeight*dpr); if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; } cv.style.filter = h.el.style.filter; cv.style.opacity = h.spoor.zicht;
+    const c = cv.getContext('2d'), K = W/CW, {P, L, u, k, t} = h.spoor, N = 170; c.setTransform(1,0,0,1,0,0); c.clearRect(0, 0, W, H); c.setTransform(K, 0, 0, K, -CX0*K, -CY0*K); c.imageSmoothingQuality = 'high';
+    let i = P.length - 1; const punt = w => { while(i > 0 && P[i-1][2] > w) i--; const a = P[Math.max(0, i-1)], b = P[i], e = b[2] > a[2] ? clamp((w - a[2])/(b[2] - a[2]), -4, 1) : 0; return [a[0] + (b[0]-a[0])*e, a[1] + (b[1]-a[1])*e]; };
+    const Q = []; for(let n=0;n<=N;n++) Q.push(punt(u - L*n/N)); const dik = n => { const z = n/N*(DIK.length-1), a = Math.floor(z); return (DIK[a] + ((DIK[a+1] ?? DIK[a]) - DIK[a])*(z - a))*L; };
+    // schaduw op de bodem
+    c.lineCap = c.lineJoin = 'round'; for(const [b, al, dy] of [[3.0, .10, .9], [2.5, .14, .75], [2.1, .20, .6]]){ c.strokeStyle = `rgba(14,6,0,${al})`; c.beginPath(); Q.forEach((p, n) => { if(n < N*.93) c[n ? 'lineTo' : 'moveTo'](p[0] + 3, p[1] + L*.0245*dy); }); c.lineWidth = L*.0232*b; c.stroke(); }
+    // het lijf in plakjes, van staart naar kop
+    const pl = strook.naturalWidth/N, sh = strook.naturalHeight; for(let n=N-1;n>=0;n--){ const a = Q[Math.max(0, n-1)], b = Q[Math.min(N, n+2)], p = Q[n], q = Q[n+1], hk = Math.atan2(a[1]-b[1], a[0]-b[0]) + Math.PI, len = Math.hypot(p[0]-q[0], p[1]-q[1]), w = Math.max(dik(n + .5), L*.003)*1.12; c.save(); c.translate((p[0]+q[0])/2, (p[1]+q[1])/2); c.rotate(hk); if(k > 0) c.scale(1, 1); else c.scale(1, -1); c.drawImage(strook, n*pl, 0, Math.min(pl*1.5, strook.naturalWidth - n*pl), sh, -len/2 - .4, -w, len*1.5 + .8, w*2); c.restore(); }
+    // tong
+    const z = (t % 1.7)/.45; if(z < 1){ const a = Q[0], b = Q[4], hk = Math.atan2(a[1]-b[1], a[0]-b[0]), l = L*.035*Math.sin(Math.PI*z); c.save(); c.translate(a[0], a[1]); c.rotate(hk + Math.sin(z*22)*.25); c.strokeStyle = '#3a1218'; c.lineWidth = L*.0026; c.beginPath(); c.moveTo(-2, 0); c.lineTo(l*.6, 0); c.lineTo(l, -l*.16); c.moveTo(l*.6, 0); c.lineTo(l, l*.16); c.stroke(); c.restore(); }
   }
   function stijl(h, dt){
-    let smal = 1; if(h.reis) smal = reisStap(h, h.reis, dt); else h.nu = {...h.doel};
-    const n = h.nu, el = h.el; el.style.left = pctX(n.x); el.style.top = pctY(n.y); el.style.width = pctW(n.w); el.style.transform = `translate(-50%,-50%) rotate(${n.rot||0}deg) scaleX(${n.flip ? -smal : smal})`;
+    if(h.reis) (h.reis.slang ? kronkelStap : reisStap)(h, h.reis, dt); else { h.nu = {...h.doel}; h.op = Math.min(1, (h.op ?? 1) + dt/.5); h.zie = h.op; h.spoor = null; }
+    const n = h.nu, el = h.el; el.style.left = pctX(n.x); el.style.top = pctY(n.y); el.style.width = pctW(n.w); el.style.transform = `translate(-50%,-50%) rotate(${n.rot||0}deg) ${n.flip ? 'scaleX(-1)' : ''}`; el.style.opacity = h.zie === undefined ? '' : h.zie; if(h.soort==='slang') tekenKronkel(h);
     const mee = !!h.reis; if(h.mee !== mee || h.meeEl !== el){ h.mee = mee; h.meeEl = el; document.querySelectorAll('#scene .mee').forEach(x => { x.style.transition = mee ? 'none' : 'opacity .5s'; x.style.opacity = mee ? 0 : (x.dataset.o || ''); }); }
   }
   function teken(h, dt){
@@ -265,7 +323,7 @@ const LEVEND = (() => {
     const breed = h.el.offsetWidth*(typeof zoomAan!=='undefined' && zoomAan ? 2.2 : 1)*Math.min(devicePixelRatio||1, 2); h.mix = Math.min(1, h.mix + dt*(h.reis ? 13 : 7));
     let ok = false; h.el.style.height = o && o.klaar ? h.el.offsetWidth*o.h + 'px' : '';   // de hoogte hoort bij de foto die nu getekend wordt, niet bij de foto eronder
     if(o && o.klaar && breed > 4){ zetMaat(h.cv, o, breed); const c = h.cv.getContext('2d');
-      if(Math.abs(n.rot||0) < 12 && h.reis && !h.reis.sprong && !h.reis.klim){ const R = LEEF.RUIM, k = h.cv.width/(R.x1-R.x0), x = (.45-R.x0)*k, y = (o.h*.93-R.y0)*k; c.save(); c.translate(x, y); c.scale(1, .13); const g = c.createRadialGradient(0,0,0,0,0,k*.42); g.addColorStop(0,'rgba(12,6,1,.6)'); g.addColorStop(1,'rgba(12,6,1,0)'); c.fillStyle = g; c.fillRect(-k,-k,2*k,2*k); c.restore(); }
+      if(h.reis && !h.reis.slang && Math.abs(n.rot||0) < 5 && !/kijk|weg|komt/.test((h.reis.delen[h.reis.nr]||{}).w)){ const R = LEEF.RUIM, k = h.cv.width/(R.x1-R.x0), x = (.45-R.x0)*k, y = (o.h*.93-R.y0)*k; c.save(); c.translate(x, y); c.scale(1, .13); const g = c.createRadialGradient(0,0,0,0,0,k*.42); g.addColorStop(0,'rgba(12,6,1,.6)'); g.addColorStop(1,'rgba(12,6,1,0)'); c.fillStyle = g; c.fillRect(-k,-k,2*k,2*k); c.restore(); }
       const oud = h.mix < 1 && h.oudSrc && LEEF.laad(h.oudSrc); if(oud && oud.klaar && Math.abs(oud.h - o.h) < .5){ const R = LEEF.RUIM, k = h.cv.width/(R.x1-R.x0), q = clamp((h.oudW || n.w)/n.w, .4, 2); c.save(); c.translate((.5-R.x0)*k*(1-q), (o.h-R.y0 - (oud.h-R.y0)*q)*k); tekenLijf(c, h.cv, oud, h.lijf, breed*q, 1 - h.mix*h.mix); c.restore(); }
       ok = tekenLijf(c, h.cv, o, h.lijf, breed, oud && oud.klaar ? Math.min(1, h.mix*1.6) : 1); }
     if(h.src === n.src) h.vorigW = n.w; h.el.classList.toggle('leeft', ok); if(!ok) h.el.style.height = '';
@@ -287,13 +345,13 @@ const LEVEND = (() => {
     const venster = !$('#dlg').hidden, zicht = hoofd && hoofd.el && hoofd.el.isConnected && $('#sSpel').classList.contains('on') && !window.jachtNu && !window.zoekNu;
     los = los.filter(x => x.img.isConnected); if(!zicht && !los.length){ bezig = false; return; }
     // rustig zitten kan met de helft van de beelden: dat spaart de batterij
-    const h = hoofd, rustig = !los.length && h && !h.reis && !h.lijf.doet && h.lijf.volg <= 0; if(rustig && ++beurt % 2) return; vorig = nu;
+    const h = hoofd, rustig = !los.length && h && !h.reis && !(h.op < 1) && !h.lijf.doet && h.lijf.volg <= 0; if(rustig && ++beurt % 2) return; vorig = nu;
     const d = rustig ? Math.min(.05, dt) : dt;
-    if(zicht && !venster){ if(h.reis) stijl(h, d); h.lijf.stap(d, h.reis ? h.db || 0 : 0); teken(h, d); if(typeof gedragStap==='function') gedragStap(d, h); }
+    if(zicht && !venster){ if(h.reis || h.op < 1) stijl(h, d); h.lijf.stap(d, h.reis ? h.db || 0 : 0); teken(h, d); if(typeof gedragStap==='function') gedragStap(d, h); }
     los.forEach(x => tekenLos(x, d));
   }
   function start(){ if(bezig || !LEEF.kan()) return; bezig = true; vorig = performance.now(); requestAnimationFrame(lus); }
   document.addEventListener('visibilitychange', () => { vorig = performance.now(); if(!document.hidden) start(); });
   // tik = een vaste tijdstap, alleen voor de tests
-  return {zet, hecht, start, tik(dt){ const h = hoofd; if(h.reis) stijl(h, dt); h.lijf.stap(dt, h.reis ? h.db || 0 : 0); teken(h, dt); }, hoofd:() => hoofd, lijf:() => hoofd && hoofd.lijf};
+  return {zet, thuis, hecht, start, tik(dt){ const h = hoofd; if(h.reis || h.op < 1) stijl(h, dt); h.lijf.stap(dt, h.reis ? h.db || 0 : 0); teken(h, dt); }, hoofd:() => hoofd, lijf:() => hoofd && hoofd.lijf};
 })();

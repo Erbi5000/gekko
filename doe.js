@@ -162,7 +162,7 @@ function doePincet({img, n=3, klaar, breed=46}){
   let zin = 0, op = 0, wild = 0, weg = 0;
   const hapje = d => { d.tool.querySelector('.hapje').style.opacity = 1; };
   doeStart({tool:`${PINCET}<img class="hapje" src="${img}" style="width:${breed}px" alt="">`, klas:'pincet voert', stop:'Neerleggen', tekst:`Beweeg het hapje rustig voor ${S.naam}`,
-    begin:hapje, beweeg:(d, v) => { d.v = Math.max(d.v||0, v); },
+    begin:d => { LEVEND.thuis(); hapje(d); }, beweeg:(d, v) => { d.v = Math.max(d.v||0, v); },
     tik:d => {
       const g = dierPlek(d); if(!g) return; const v = d.v||0; d.v = 0;
       if(Date.now() < weg) return;

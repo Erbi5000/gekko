@@ -227,6 +227,8 @@ function lcdHtml(){
 // dierNu = hoe en waar het dier nu staat, voor levend.js
 let dierNu = null;
 const LOOPPOSE = {wimper:'loop', luipaard:'loop', baard:'loop', slang:'kruip', tak:'loop'};
+// foto van voren, voor het omdraaien; een baby of een ziek dier heeft die niet
+function voorBeeld(){ if(D.id==='slang' || D.id==='tak') return {}; const v = beeldNaam('voor'); return v === beeldNaam(LOOPPOSE[D.id]) || !/_voor/.test(v) ? {} : {voorSrc:`art/${v}.webp`, voorW:dierBreedte('voor'), voorAsp:dierAsp('voor')}; }
 function dierBeeld(p, nacht){
   dierNu = null; if(p.verstopt) return zzzHtml(p);
   const w = dierBreedte(p.pose)*(p.s||1), h = w*dierAsp(p.pose), src = `art/${beeldNaam(p.pose)}.webp`, b = p.y+h/2;
@@ -234,7 +236,7 @@ function dierBeeld(p, nacht){
   const vrij = p.rot || D.id==='tak';
   const zelf = src==='art/lp_g_normaal_loop.webp';   // foto uit dezelfde bak
   const sch = vrij ? '' : `<div class="gekschaduw" style="left:${pctX(p.x)};top:${pctY(p.y)};width:0;height:0"></div>` + slagschaduw(src, p.x, b, w, h, nacht, p.flip?'scaleX(-1)':'').replaceAll('class="', 'class="mee ').replace(/opacity:\.8(?=")/, 'opacity:.6');
-  dierNu = {...p, w, y:p.y, b, src, kopLinks:!D.gen || src.includes('xt_loop') || src.includes('xt_stok'), loopSrc:`art/${beeldNaam(LOOPPOSE[D.id])}.webp`, loopW:dierBreedte(LOOPPOSE[D.id]), loopAsp:dierAsp(LOOPPOSE[D.id]), donker:nacht, slaapt:!wakker(), haast:jaagt() || (D.gen && jaagtX())};
+  dierNu = {...p, w, y:p.y, b, src, kopLinks:!D.gen || src.includes('xt_loop') || src.includes('xt_stok'), loopSrc:`art/${beeldNaam(LOOPPOSE[D.id])}.webp`, loopW:dierBreedte(LOOPPOSE[D.id]), loopAsp:dierAsp(LOOPPOSE[D.id]), ...voorBeeld(), donker:nacht, slaapt:!wakker(), haast:jaagt() || (D.gen && jaagtX())};
   return sch.replace(/class="mee ([^"]*)" style="([^"]*?)opacity:([\d.]+)/g, 'data-o="$3" class="mee $1" style="$2opacity:$3') + `<div class="gek${S.ziek.rachitis?' trilt':''}" style="left:${pctX(p.x)};top:${pctY(p.y)};width:${pctW(w)};transform:translate(-50%,-50%) ${draai};filter:${gekkoFilter()} ${lichtOp(vrij?680:760, nacht, zelf, true)}${vrij?' drop-shadow(-4px 8px 5px rgba(0,0,0,.45))':''}"><img src="${src}" alt=""></div>`;
 }
 function sceneHtml(nacht){

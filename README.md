@@ -54,3 +54,9 @@ Na het terrarium kies je de kamer (`S.kamer`: koud/warm/woon/raam, `stapKamer` e
 - Op jacht: `jachtdier.js` bouwt het 3D-dier (`JDIER` vorm, `JKLEUR` kleuren), `jachtwereld.js` de vijf werelden (`JWERELD`) en al het voer (`JVOER`), `jacht.js` de spelregels en teksten (`JSPEL`). `lib/three.min.js` (MIT) laadt pas bij het openen. Hoogste ronde: `S.best.jacht`. Bodems `art/j_*` en kaarten `art/jk_*` zijn zelf gemaakt.
 - `seizoen.js`: vragen en kerstlichtjes op de echte datum (`S.sz`, hooguit een per dag). Testen met `?test&dag=12-25`.
 - `bewaar.js`: tweede kopie in IndexedDB (`gekko`) en de gekkocode (`GEKKO1.`), knop "Dier meenemen".
+
+## Zoek mij en mooier lopen (v30)
+- `zoek.js`: camouflagespel. Knop Spelletjes opent `spelKeuze()` (Op jacht of Zoek mij). `zPlaat()` bouwt elke zoekplaat uit losse foto's (`ZWERELD`), meet hoeveel van het dier te zien is (`zicht`) en verschuift of vult aan tot het eerlijk is: minstens ongeveer 27% van het lijf en de kop deels zichtbaar. Teksten in `ZSPEL`. Vanaf plaat 3 soms een dubbelganger met een andere kleur.
+- Velden: `S.best.zoek` (hoogste plaat), `S.t.zoekster` (1 ster per dag), `S.zoekW` (weetjes).
+- `levend.js`: `maakReis`/`reisStap` = kijken, omdraaien (via de foto van voren), lopen langs een gebogen pad met korte stops, springen (wimper) en landen. Voeten schuiven op de grond even hard naar achteren als het lijf vooruit gaat.
+- Tests: `testtools/zoek.js`, `zoek2.js` en `reis.js`.

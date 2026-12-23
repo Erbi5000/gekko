@@ -150,7 +150,7 @@ function ouderCode(oud, verhaal){
       if(e.target.id==='ocNee'){ $('#dlg').hidden = true; return; }
       if(e.target.id==='ocJa'){
         const vorige = {naam:oud.naam, soort:oud.soort||'wimper', dagen:oud.dag, gewicht:oud.gewicht, verhaal, datum:new Date().toLocaleDateString('nl-NL')};
-        try{ localStorage.removeItem(keyVan(oud.soort)); }catch(_){}
+        wisDier(oud.soort);
         S = nieuweStaat(); S.vorige = [...(oud.vorige||[]), vorige]; S.sterren = oud.sterren||0; S.weetjes = oud.weetjes||{}; startSoort(oud.soort||'wimper'); stapTerrarium();
       }
     }});
@@ -190,7 +190,7 @@ function stapTerrarium(){
   h += `</div><div id="uitleg"></div><div class="row"><button class="btn ghost" id="bStop">Stoppen</button>${eigenDieren().length ? '' : '<button class="btn ghost" id="bSoort">Terug: ander dier</button>'}</div>`;
   dlg(h, {onclick: e => {
     if(e.target.id==='bSoort') return stapSoort();
-    if(e.target.id==='bStop'){ if(!S.naam) try{ localStorage.removeItem(keyVan(S.soort)); }catch(_){} $('#dlg').hidden = true; show('sStart'); initStart(); return; }
+    if(e.target.id==='bStop'){ if(!S.naam) wisDier(S.soort); $('#dlg').hidden = true; show('sStart'); initStart(); return; }
     const b = e.target.closest('.choice'); if(!b) return;
     const k = b.dataset.k, t = D.TERRARIA[k]; S.terrarium = k;
     document.querySelectorAll('.choice').forEach(c=>c.classList.toggle('sel', c===b));
@@ -347,12 +347,12 @@ function render(){
   bepaalUitsnede();
   sc.innerHTML = zoomLaag(sceneHtml(nacht), nacht);
   fitScene();
-  // gekko loopt rustig naar zijn nieuwe plek
+  // het dier leeft (levend.js) en loopt zelf naar zijn nieuwe plek; zonder WebGL schuift de foto
   const g = sc.querySelector('.gek');
-  if(g){
+  if(LEEF.kan()) LEVEND.zet(g, g && dierNu, g && dierNu.src, D.id);
+  else if(g){
     const nl = g.style.left, nt = g.style.top;
-    if(gekPos && gekPos.soort===D.id && (gekPos.l!==nl || gekPos.t!==nt)){ g.style.transition='none'; g.style.left=gekPos.l; g.style.top=gekPos.t; g.getBoundingClientRect(); g.style.transition=''; g.style.left=nl; g.style.top=nt; }
-    if(gekPos && gekPos.soort===D.id && gekPos.l!==nl) sc.querySelectorAll('.mee').forEach(e => { e.style.opacity = 0; requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transition = 'opacity .7s 2s'; e.style.opacity = ''; })); });
+    if(gekPos && gekPos.soort===D.id && (gekPos.l!==nl || gekPos.t!==nt)){ g.style.transition='none'; g.style.left=gekPos.l; g.style.top=gekPos.t; g.getBoundingClientRect(); g.style.transition='left 2.6s ease-in-out,top 2.6s ease-in-out'; g.style.left=nl; g.style.top=nt; }
     gekPos = {l:nl, t:nt, soort:D.id};
   } else gekPos = null;
 
@@ -423,7 +423,7 @@ $('#dlg').addEventListener('click', e => { if(e.target.id==='dlg' && S && S.naam
 function actie(a){
   if(!S.naam && a!=='inricht') return;
   if(D.gen) return actieX(a);
-  ({mos:mosNat, sproei, voer:voerMaken, insect:insecten, water:waterVerversen, schoon:schoonmaken, weeg:wegen, kijk:bekijken, hand:opHand, inricht:()=>stapInrichten(false), vet:dierenarts})[a]();
+  ({mos:mosNat, sproei, voer:voerMaken, insect:insecten, water:waterVerversen, schoon:schoonmaken, weeg:() => doeWeeg(wegen), kijk:bekijken, hand:opHand, inricht:()=>stapInrichten(false), vet:dierenarts})[a]();
 }
 function sproei(){
   if((S.t.sproei||0) > 3) return toast('Het is nu nat genoeg. Het moet ook weer kunnen opdrogen!');
@@ -448,42 +448,17 @@ function sproeiKlaar(){
 function voerMaken(){
   if(S.bakje && !S.bakje.schimmel && S.bakje.dag===S.dag) return toast('Er staat al vers voer klaar.');
   const doel = isBaby() ? 1 : 2;
-  let p = 0, w = 0;
-  const teken = () => {
-    const r = p ? w/p : 0;
-    let oordeel = '', f = '';
-    if(!p && !w) oordeel = 'Doe er poeder en water in. Op de pot staat: <b>1 schepje poeder op 2 schepjes water</b>.';
-    else if(!p) oordeel = 'Alleen water? Dan is het geen voer!', f='opacity(.3)';
-    else if(r < 2) oordeel = 'Te dik, als koekdeeg. Er moet meer water bij.', f='saturate(1.3) brightness(.8)';
-    else if(r > 2) oordeel = 'Te dun, als soep. Er moet meer poeder bij.', f='saturate(.6) brightness(1.15)';
-    else oordeel = p>doel*2 ? 'Goed gemengd, maar wel heel veel. Een '+(isBaby()?'baby':'gekko')+' eet maar een klein beetje.' : 'Perfect! Dik als ketchup.';
-    $('#mixUit').innerHTML = expert(oordeel, r===2&&p?'good':'');
-    $('#mixImg').style.filter = f; $('#cp').textContent = p; $('#cw').textContent = w;
-    $('#bOp').disabled = !p;
-  };
-  dlg(`<h2>Voer maken</h2><p class="small">${isBaby()?'Een baby eet elke dag.':'Een grotere gekko eet om de dag.'} Hoeveel schepjes heb je nodig?</p>
-    <div class="mix">
-      <div class="stack"><img src="art/s_poeder.webp" alt=""><b>Poeder</b><div class="cnt" id="cp">0</div><div class="pm"><button data-d="p-">−</button><button data-d="p+">+</button></div></div>
-      <div class="stack"><img id="mixImg" src="art/s_papje.webp" alt=""></div>
-      <div class="stack"><img src="art/s_spuit.webp" alt="" style="height:70px"><b>Water</b><div class="cnt" id="cw">0</div><div class="pm"><button data-d="w-">−</button><button data-d="w+">+</button></div></div>
-    </div><div id="mixUit"></div>
-    <div class="row"><button class="btn ghost" onclick="sluit()">Stoppen</button><button class="btn" id="bOp">In het voerbakje</button></div>`,
-    {onclick: e => {
-      const d = e.target.dataset.d;
-      if(d){ if(d==='p+')p=Math.min(p+1,6); if(d==='p-')p=Math.max(p-1,0); if(d==='w+')w=Math.min(w+1,12); if(d==='w-')w=Math.max(w-1,0); teken(); }
-      if(e.target.id==='bOp'){
-        const goed = w===2*p;
-        if(S.bakVies) S.t.viesGevoerd = true;
-        S.bakje = {soort:'papje', goed, dag:S.dag, schimmel:false, teveel:p>doel*2};
-        S.stats.voer++; S.t.gevoerd = true;
-        let extra = (S.t.viesGevoerd ? expert('Let op: het bakje was nog vies van de vorige keer. Was het eerst af, anders groeien er bacteriën in het voer.','bad') : '') + leer('poeder');
-        if(!heeft('voerrichel')) extra += expert('Je hebt geen voerrichel. Het bakje staat nu op de bodem. Wimpergekko\'s eten liever hoog.');
-        if(S.fase==='avond'){ S.t.eetMoment = true; S.t.eetTijd = Date.now(); }
-        save(); render();
-        dlg(`<h2>${goed?'Smakelijk!':'Hmm…'}</h2><p>${goed?'Het voer staat klaar.':'Het voer staat klaar, maar het is niet goed gemengd. Misschien eet '+hij()+' er minder van.'} ${S.fase==='dag'?esc(S.naam)+' eet pas als het donker is.':''}</p>${extra}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
-      }
-    }});
-  teken();
+  doeMeng(doel, (p, w) => {
+    const goed = w===2*p;
+    if(S.bakVies) S.t.viesGevoerd = true;
+    S.bakje = {soort:'papje', goed, dag:S.dag, schimmel:false, teveel:p>doel*2};
+    S.stats.voer++; S.t.gevoerd = true;
+    let extra = (S.t.viesGevoerd ? expert('Let op: het bakje was nog vies van de vorige keer. Was het eerst af, anders groeien er bacteriën in het voer.','bad') : '') + leer('poeder');
+    if(!heeft('voerrichel')) extra += expert('Je hebt geen voerrichel. Het bakje staat nu op de bodem. Wimpergekko\'s eten liever hoog.');
+    if(S.fase==='avond'){ S.t.eetMoment = true; S.t.eetTijd = Date.now(); }
+    save(); render();
+    dlg(`<h2>${goed?'Smakelijk!':'Hmm…'}</h2><p>${goed?'Het voer staat klaar.':'Het voer staat klaar, maar het is niet goed gemengd. Misschien eet '+hij()+' er minder van.'} ${S.fase==='dag'?esc(S.naam)+' eet pas als het donker is.':''}</p>${extra}<div class="row"><button class="btn" onclick="sluit()">Oké</button></div>`);
+  });
 }
 function insecten(){
   if(isLP()) return insectenLP();
@@ -909,7 +884,7 @@ function uitdaging(){
 
 // ---------- expertboek ----------
 function boek(tab){
-  const tabs = [['weetjes','Weetjes'],['album','Fotoboek'],['verschil','Verschillen'],['reptielen','Andere reptielen'],['groei','Groeilijn'],['spullen','Boodschappen'],['ouders','Voor papa en mama']];
+  const tabs = [['weetjes','Weetjes'],['gedrag','Gedrag'],['album','Fotoboek'],['verschil','Verschillen'],['reptielen','Andere reptielen'],['groei','Groeilijn'],['spullen','Boodschappen'],['ouders','Voor papa en mama']];
   let h = `<h2>📖 ${D.Naam}-expertboek</h2><div class="tabs">${tabs.map(([k,n])=>`<button class="${k===tab?'on':''}" data-t="${k}">${n}</button>`).join('')}</div>`;
   if(tab==='weetjes'){
     const ids = Object.keys(D.WEETJES), n = Object.keys(S.weetjes).length;
@@ -922,6 +897,7 @@ function boek(tab){
     REPTIELEN.forEach(r => h += `<div class="card"><div style="text-align:center;font-size:40px;line-height:1.2">${r.em}</div><img src="art/r_${r.id}.webp" alt="" onload="this.previousElementSibling.remove()" onerror="this.remove()" style="width:100%;border-radius:8px;margin-bottom:4px"><b>${r.naam}</b><span class="small">📍 ${r.waar}</span><br>${r.tekst}</div>`);
     h += `</div>`;
   }
+  if(tab==='gedrag') h += gedragBoek();
   if(tab==='album') h += album();
   if(tab==='ouders') h += ouderProef();
   if(tab==='groei') h += groeiSvg();
@@ -959,6 +935,7 @@ function boek(tab){
   }
   h += `<div class="row"><button class="btn" onclick="sluit()">Sluiten</button></div>`;
   dlg(h, {onclick: e => { const t = e.target.dataset.t; if(t) boek(t); }});
+  if(tab==='gedrag') gedragBoekLeeft();
   if(tab==='spullen'){
     const tel = () => { let s=0; document.querySelectorAll('[data-p]').forEach(i=>{ const v=parseFloat(i.value.replace(',','.')); if(!isNaN(v)) s+=v; S.prijzen[i.dataset.p]=i.value; }); $('#tot').textContent = '€ '+s.toFixed(2).replace('.',','); save(); };
     document.querySelectorAll('[data-p]').forEach(i=>i.oninput=tel); tel();

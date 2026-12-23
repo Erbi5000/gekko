@@ -175,7 +175,7 @@ function doePincet({img, n=3, klaar, breed=46}){
       doeVul(d, zin);
       if(zin >= 1){ zin = 0; op++; weg = Date.now()+1100;
         const dx = clamp(d.x-g.x, -g.w*.45, g.w*.45), dy = clamp(d.y-g.y, -g.h*.5, g.h*.5), el = g.el;
-        el.style.transition = 'translate .13s ease-in'; el.style.translate = `${dx}px ${dy}px`; setTimeout(() => { klank('hap'); d.tool.querySelector('.hapje').style.opacity = 0; }, 110);
+        el.style.transition = 'translate .13s ease-in'; el.style.translate = `${dx}px ${dy}px`; setTimeout(() => { klank('hap'); if(LEVEND.lijf()) LEVEND.lijf().kauw = 1.4; d.tool.querySelector('.hapje').style.opacity = 0; }, 110);
         setTimeout(() => { el.style.transition = 'translate .8s ease-out'; el.style.translate = ''; }, 420); setTimeout(() => el.style.transition = '', 1300);
         doeZeg(d, op < n ? `Hap! Nog ${n-op}.` : 'Hap! Op!'); if(op >= n) return doeKlaar(d, 1300); setTimeout(() => { if(doeNu===d) hapje(d); }, 1000); }
     }, klaar:() => klaar(true), gestopt:() => klaar(false)});

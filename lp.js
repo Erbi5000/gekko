@@ -380,8 +380,9 @@ function kijkHint(){
 function tikGekko(){
   if(!S || !S.naam) return;
   if(D.gen) return tikX();
+  if(gedragTik()) return;
   const k = KIJK.find(x=>x.id===S.t.kijkId);
-  if(!k || S.t.kijkKlaar || S.fase!=='avond'){ toast(S.fase==='dag' ? `Ssst, ${S.naam} slaapt.` : `${S.naam} kijkt even naar je.`); return; }
+  if(!k || S.t.kijkKlaar || S.fase!=='avond'){ if(S.fase==='dag') toast(`Ssst, ${S.naam} slaapt.`); else tikReactie(); return; }
   if(k.ok(plek())){
     S.t.kijkKlaar = true; S.sterren = (S.sterren||0)+1; S.kijk = S.kijk||{}; S.kijk[k.id] = (S.kijk[k.id]||0)+1; save(); render();
     toast('Goed gezien! Je krijgt een ⭐');
@@ -500,7 +501,7 @@ function gluren(){
   dlg(`<h2>Even gluren 👀</h2><div class="gluurkijk"><img src="${img}" style="filter:${filt}" alt=""></div>
     <p>Je kijkt heel voorzichtig in de schuilplek. Daar ligt ${esc(S.naam)}${D.id==='slang'?', opgerold':''}. Sssst…</p>${t}
     <div class="row"><button class="btn" onclick="sluit()">Laat ${hem} slapen</button></div>`);
-  save();
+  LEVEND.hecht(document.querySelector('.gluurkijk img'), D.id, {slaapt:D.id!=='slang'}); save();
 }
 document.getElementById('scene').addEventListener('click', e => {
   if(e.target.closest && e.target.closest('#bZoom')) return zoomWissel();

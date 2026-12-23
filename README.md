@@ -47,3 +47,10 @@ Na het terrarium kies je de kamer (`S.kamer`: koud/warm/woon/raam, `stapKamer` e
 
 ## Filmpjes (v27)
 `film.js`: lijst `FILMS`. 's Avonds inzoomen (zaklamp) speelt na een paar tellen een filmpje af (eerste keer altijd, daarna soms, hooguit 1x per speeldag). Gezien = `S.films`, terug te kijken in het fotoboek. Nieuw filmpje: mp4 zonder geluid in `art/`, regel in `FILMS`, en in `FILES` van `sw.js`. Bronnen in `art/bron/film/`.
+
+## Levende dieren, Op jacht en reservekopie (v29)
+- `levend.js`: de foto's bewegen (WebGL2). Tabel `RIG` = punten per foto; bij een nieuwe dierfoto punten toevoegen. Zonder WebGL of met `?stil` staat gewoon de foto er.
+- `gedrag.js`: eigen gedrag per soort (`GEDRAG`, ontdekt in `S.gedrag`), stof en druppels. `zelf.js`: zelf wegen, meten en voer mengen (`handNu`).
+- Op jacht: `jachtdier.js` bouwt het 3D-dier (`JDIER` vorm, `JKLEUR` kleuren), `jachtwereld.js` de vijf werelden (`JWERELD`) en al het voer (`JVOER`), `jacht.js` de spelregels en teksten (`JSPEL`). `lib/three.min.js` (MIT) laadt pas bij het openen. Hoogste ronde: `S.best.jacht`. Bodems `art/j_*` en kaarten `art/jk_*` zijn zelf gemaakt.
+- `seizoen.js`: vragen en kerstlichtjes op de echte datum (`S.sz`, hooguit een per dag). Testen met `?test&dag=12-25`.
+- `bewaar.js`: tweede kopie in IndexedDB (`gekko`) en de gekkocode (`GEKKO1.`), knop "Dier meenemen".

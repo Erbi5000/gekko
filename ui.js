@@ -90,6 +90,7 @@ function nodig(){
   return n;
 }
 function renderActs(){
+  $('#bJacht').classList.toggle('nieuw', !(S.best && S.best.jacht));
   const n = nodig();
   $('#acts').innerHTML = Object.entries(GROEP).map(([g,x]) => { const ic = g==='voeren' ? (HAP[D.id]||x.ic) : x.ic;
     return `<button class="groep g-${g} ${n[g]?'nodig':''}" data-g="${g}"><span>${plaatje(ic)}<b>${x.naam}</b></span></button>`; }).join('');
@@ -104,6 +105,7 @@ $('#acts').addEventListener('click', e => { const b = e.target.closest('.groep')
 $('#nav').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b || !S) return;
   if(b.id==='bWissel') return naarKamer();
+  if(b.id==='bJacht') return S.naam ? jachtKaart() : null;
   if(b.id==='bVraag') return uitdaging();
   if(b.id==='bSpullen') return actie('inricht');
   if(zoomAan) zoomWissel();

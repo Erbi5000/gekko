@@ -72,7 +72,7 @@ function grenzen(id){
 // ---------- waar is het dier ----------
 const GROOTTE = {
   wimper:() => Math.max(196, 392*Math.cbrt(S.gewicht/45)*(isBaby()?1.05:1)),
-  luipaard:() => Math.max(206, 408*Math.cbrt(S.gewicht/60)*(isBaby()?1.1:1)),
+  luipaard:n => Math.max(206, 408*Math.cbrt(S.gewicht/60)*(isBaby()?1.1:1))*(/_voor/.test(n)?.86:1),   // van voren staat de kop dichterbij: iets kleiner, dan blijft hij even groot
   baard:n => Math.max(n==='xb_voor'?130:206, (n==='xb_voor' ? 236 : 420)*Math.cbrt(S.gewicht/400)),
   slang:n => Math.max(n==='xs_kop'?170:210, (n==='xs_jong' ? 430 : n==='xs_kop' ? 300 : 280)*Math.cbrt(S.gewicht/350)),
   tak:() => Math.max(96, S.gewicht*29)
@@ -224,14 +224,18 @@ function lcdHtml(){
   const t = Math.round(warmNu().t), v = Math.round(S.luchtvocht);
   return `<svg class="lcd" viewBox="0 0 227 155"><g transform="skewY(-3)" stroke="#23261c" stroke-width="4" stroke-linecap="round">${cijfers(t, 34, 56, 2.5)}${cijfers(v, 128, 56, 2.5)}</g><g transform="skewY(-3)" fill="#23261c" font-family="Nunito,sans-serif" font-weight="900" font-size="19"><text x="92" y="70">°</text><text x="184" y="92">%</text></g></svg>`;
 }
+// dierNu = hoe en waar het dier nu staat, voor levend.js
+let dierNu = null;
+const LOOPPOSE = {wimper:'loop', luipaard:'loop', baard:'loop', slang:'kruip', tak:'loop'};
 function dierBeeld(p, nacht){
-  if(p.verstopt) return zzzHtml(p);
+  dierNu = null; if(p.verstopt) return zzzHtml(p);
   const w = dierBreedte(p.pose)*(p.s||1), h = w*dierAsp(p.pose), src = `art/${beeldNaam(p.pose)}.webp`, b = p.y+h/2;
   const draai = `${p.flip?'scaleX(-1) ':''}rotate(${p.flip?-p.rot:p.rot}deg)`;
   const vrij = p.rot || D.id==='tak';
   const zelf = src==='art/lp_g_normaal_loop.webp';   // foto uit dezelfde bak
   const sch = vrij ? '' : `<div class="gekschaduw" style="left:${pctX(p.x)};top:${pctY(p.y)};width:0;height:0"></div>` + slagschaduw(src, p.x, b, w, h, nacht, p.flip?'scaleX(-1)':'').replaceAll('class="', 'class="mee ').replace(/opacity:\.8(?=")/, 'opacity:.6');
-  return sch + `<img class="gek${S.ziek.rachitis?' trilt':''}" src="${src}" style="left:${pctX(p.x)};top:${pctY(p.y)};width:${pctW(w)};transform:translate(-50%,-50%) ${draai};filter:${gekkoFilter()} ${lichtOp(vrij?680:760, nacht, zelf, true)}${vrij?' drop-shadow(-4px 8px 5px rgba(0,0,0,.45))':''}" alt="">`;
+  dierNu = {...p, w, y:p.y, b, src, kopLinks:!D.gen || src.includes('xt_loop') || src.includes('xt_stok'), loopSrc:`art/${beeldNaam(LOOPPOSE[D.id])}.webp`, loopW:dierBreedte(LOOPPOSE[D.id]), loopAsp:dierAsp(LOOPPOSE[D.id]), donker:nacht, slaapt:!wakker(), haast:jaagt() || (D.gen && jaagtX())};
+  return sch.replace(/class="mee ([^"]*)" style="([^"]*?)opacity:([\d.]+)/g, 'data-o="$3" class="mee $1" style="$2opacity:$3') + `<div class="gek${S.ziek.rachitis?' trilt':''}" style="left:${pctX(p.x)};top:${pctY(p.y)};width:${pctW(w)};transform:translate(-50%,-50%) ${draai};filter:${gekkoFilter()} ${lichtOp(vrij?680:760, nacht, zelf, true)}${vrij?' drop-shadow(-4px 8px 5px rgba(0,0,0,.45))':''}"><img src="${src}" alt=""></div>`;
 }
 function sceneHtml(nacht){
   oudePlekken();

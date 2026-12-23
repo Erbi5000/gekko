@@ -34,6 +34,7 @@ function podiumBreedte(){
   return a + (b-a)*Math.sqrt(f);
 }
 function podiumHtml(){
+  setTimeout(podiumLijf);
   const b = podiumBreedte();
   return `<div class="podium ${S.fase==='avond'?'avond':''} gaat-kijk" id="podium" style="--w:${b}cqw;--v:${50-b/2}cqw">
     <div class="pbg" style="background-image:url(art/p_${D.id}${S.fase==='avond'?'_n':''}.webp)"></div>
@@ -42,6 +43,9 @@ function podiumHtml(){
     <div class="pdier"><i class="pschaduw"></i><img class="${D.gen?'':'om'}" id="pImg" src="${podiumDier('sta')}" style="filter:${D.gen?filterX():gekkoFilter()}" alt=""></div>
   </div>`;
 }
+// Het dier bij de hand leeft ook: aanhaken zodra het in beeld staat.
+let podLijf = null, podImg = null;
+function podiumLijf(){ const i = $('#pImg'); if(!i) return null; if(podImg !== i){ podImg = i; podLijf = LEVEND.hecht(i, D.id, {donker:S.fase==='avond'}); } return podLijf; }
 // uit: ver, ruik, poten, op, hap, vlucht. hoe: gewoon, boven of staart.
 function podiumSpeel(uit, hoe='gewoon', los=false){
   const p = $('#podium'); if(!p) return;
@@ -53,6 +57,7 @@ function podiumSpeel(uit, hoe='gewoon', los=false){
     const i = $('#pImg'), s = i.cloneNode(); s.removeAttribute('id'); s.className = 'pstaart'; s.src = gekkoSprite('loop', true);
     s.style.clipPath = `inset(0 0 0 ${isBaby()&&isLP() ? 77 : 74}%)`; p.querySelector('.pdier').insertAdjacentElement('afterend', Object.assign(document.createElement('div'), {className:'plos'})).appendChild(s);
   }
+  const lf = podiumLijf(); if(lf && uit!=='ver') setTimeout(() => { if(uit==='hap') lf.doe('hap', .5); else if(uit==='ruik'){ lf.doe('hoog', 2.4); lf.tong = 1; } }, 900);
   document.querySelectorAll('#dlgbox .choices').forEach(c => c.hidden = true);
   $('#dlgbox').scrollTop = 0;
 }

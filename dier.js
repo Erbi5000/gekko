@@ -123,9 +123,10 @@ function kijkHintX(){
   return k ? '🔍 Kijkopdracht: '+k.t : '';
 }
 function tikX(){
+  if(gedragTik()) return;
   const k = KIJK_X[D.id].find(x=>x.id===S.t.kijkId);
   if(D.id==='tak' && !wakker() && !S.t.gevonden){ S.t.gevonden = true; S.sterren = (S.sterren||0)+1; save(); return toast('Gevonden! Wat lijkt ze op een takje. Je krijgt een ⭐'); }
-  if(!k || S.t.kijkKlaar || !wakker()){ toast(!wakker() ? `Ssst, ${S.naam} slaapt.` : `${S.naam} kijkt even naar je.`); return; }
+  if(!k || S.t.kijkKlaar || !wakker()){ if(wakker()) tikReactie(); else toast(`Ssst, ${S.naam} slaapt.`); return; }
   if(k.ok(plekX())){ S.t.kijkKlaar = true; S.sterren = (S.sterren||0)+1; save(); render(); toast('Goed gezien! Je krijgt een ⭐'); }
   else toast('Nog niet. Blijf kijken, '+hij()+' beweegt zo weer!');
 }
@@ -179,7 +180,7 @@ function checkX(){
 // ---------- acties ----------
 function actieX(a){
   if(D.id==='slang' && S.weg && a!=='inricht') return zoekSlang();
-  ({groente, insect:insectX, water:waterX, sproei:sproeiX, schoon:schoonX, weeg:wegX, meet:wegX, kijk:kijkX, hand:handX,
+  ({groente, insect:insectX, water:waterX, sproei:sproeiX, schoon:schoonX, weeg:() => doeWeeg(wegX), meet:() => doeMeet(wegX), kijk:kijkX, hand:handX,
     inricht:()=>stapInrichten(false), vet:vetX, muis, mos:mosX, blad, eitjes})[a]();
 }
 function doneX(){
